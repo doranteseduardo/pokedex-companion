@@ -1,0 +1,135 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, buildUrl } from "@shared/routes";
+import { type Favorite } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+
+const POKEAPI_BASE = "https://pokeapi.co/api/v2";
+
+export interface PokemonBasic {
+  name: string;
+  url: string;
+  id: number;
+  image: string;
+}
+
+export interface PokemonDetail {
+  id: number;
+  name: string;
+  height: number;
+  weight: number;
+  types: Array<{ type: { name: string } }>;
+  stats: Array<{ base_stat: number; stat: { name: string } }>;
+  abilities: Array<{ ability: { name: string } }>;
+  sprites: {
+    other: {
+      "official-artwork": {
+        front_default: string;
+      };
+    };
+  };
+}
+
+// Helper to extract ID from URL
+const getIdFromUrl = (url: string) => {
+  const parts = url.split("/");
+  return parseInt(parts[parts.length - 2]);
+};
+
+// --- External API Hooks ---
+
+// Fetch list of 151 Pokemon
+export function usePokemonList() {
+  return useQuery({
+    queryKey: ["pokemon-list"],
+    queryFn: async () => {
+      const res = await fetch(`${POKEAPI_BASE}/pokemon?limit=151`);
+      if (!res.ok) throw new Error("Failed to fetch Pokemon list");
+      const data = await res.json();
+      
+      return data.results.map((p: any) => {
+        const id = getIdFromUrl(p.url);
+        return {
+          ...p,
+          id,
+          image: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
+        } as PokemonBasic;
+      });
+    },
+    staleTime: 1000 * 60 * 60 * 24, // 24 hours
+  });
+}
+
+// Fetch single Pokemon details
+export function usePokemonDetail(id: number) {
+  return useQuery({
+    queryKey: ["pokemon-detail", id],
+    queryFn: async () => {
+      const res = await fetch(`${POKEAPI_BASE}/pokemon/${id}`);
+      if (!res.ok) throw new Error("Failed to fetch Pokemon details");
+      return (await res.json()) as PokemonDetail;
+    },
+    enabled: !!id,
+    staleTime: 1000 * 60 * 60, // 1 hour
+  });
+}
+
+// --- Backend API Hooks (Favorites) ---
+
+export function useFavorites() {
+  return useQuery({
+    queryKey: [api.favorites.list.path],
+    queryFn: async () => {
+      const res = await fetch(api.favorites.list.path);
+      if (!res.ok) throw new Error("Failed to fetch favorites");
+      return api.favorites.list.responses[200].parse(await res.json());
+    },
+  });
+}
+
+export function useToggleFavorite() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { data: favorites = [] } = useFavorites();
+
+  return useMutation({
+    mutationFn: async (pokemon: PokemonBasic) => {
+      const existing = favorites.find((f) => f.pokemonId === pokemon.id);
+
+      if (existing) {
+        // Remove favorite
+        const url = buildUrl(api.favorites.delete.path, { id: existing.id });
+        const res = await fetch(url, { method: api.favorites.delete.method });
+        if (!res.ok) throw new Error("Failed to remove favorite");
+        return { action: "removed", name: pokemon.name };
+      } else {
+        // Add favorite
+        const res = await fetch(api.favorites.create.path, {
+          method: api.favorites.create.method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pokemonId: pokemon.id,
+            name: pokemon.name,
+            sprite: pokemon.image,
+          }),
+        });
+        if (!res.ok) throw new Error("Failed to add favorite");
+        return { action: "added", name: pokemon.name };
+      }
+    },
+    onSuccess: ({ action, name }) => {
+      queryClient.invalidateQueries({ queryKey: [api.favorites.list.path] });
+      toast({
+        title: action === "added" ? "Added to Pokedex" : "Released",
+        description: `${name} has been ${action === "added" ? "saved to" : "removed from"} your favorites.`,
+        variant: action === "added" ? "default" : "destructive",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Could not update favorites. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+}
