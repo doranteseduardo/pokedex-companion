@@ -19,7 +19,11 @@ export interface PokemonDetail {
   weight: number;
   types: Array<{ type: { name: string } }>;
   stats: Array<{ base_stat: number; stat: { name: string } }>;
-  abilities: Array<{ ability: { name: string } }>;
+  abilities: Array<{ 
+    ability: { name: string; url: string };
+    is_hidden: boolean;
+    slot: number;
+  }>;
   moves: Array<{ move: { name: string } }>;
   sprites: {
     other: {
@@ -27,6 +31,10 @@ export interface PokemonDetail {
         front_default: string;
       };
     };
+  };
+  cries?: {
+    latest: string;
+    legacy: string;
   };
 }
 

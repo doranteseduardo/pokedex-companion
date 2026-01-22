@@ -1,6 +1,6 @@
 import { useRoute } from "wouter";
 import { usePokemonDetail, usePokemonSpecies } from "@/hooks/use-pokemon";
-import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook } from "lucide-react";
+import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook, Volume2, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { TypeBadge } from "@/components/TypeBadge";
@@ -10,6 +10,8 @@ import { useFavorites, useToggleFavorite } from "@/hooks/use-pokemon";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function PokemonDetail() {
   const [, params] = useRoute("/pokemon/:id");
@@ -24,6 +26,13 @@ export default function PokemonDetail() {
   const description = species?.flavor_text_entries
     .find((entry) => entry.language.name === "en")
     ?.flavor_text.replace(/\f/g, " ");
+
+  const playCry = () => {
+    if (pokemon?.cries?.latest) {
+      const audio = new Audio(pokemon.cries.latest);
+      audio.play();
+    }
+  };
 
   const isLoading = isPokemonLoading || isSpeciesLoading;
 
@@ -51,13 +60,24 @@ export default function PokemonDetail() {
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
-      <div className="mb-8">
+      <div className="mb-8 flex items-center justify-between">
         <Link href="/">
           <Button variant="ghost" className="hover:bg-primary/10 hover:text-primary">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Pokedex
           </Button>
         </Link>
+        {pokemon.cries?.latest && (
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={playCry}
+            className="rounded-full px-4 hover:bg-primary/5 hover:text-primary transition-colors"
+          >
+            <Volume2 className="w-4 h-4 mr-2" />
+            Play Cry
+          </Button>
+        )}
       </div>
 
       <div className="grid lg:grid-cols-2 gap-12 items-start">
@@ -170,13 +190,20 @@ export default function PokemonDetail() {
 
               <div className="space-y-4">
                 <h3 className="text-lg font-bold">Abilities</h3>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-3">
                   {pokemon.abilities.map((a) => (
                     <div 
                       key={a.ability.name}
-                      className="px-4 py-2 rounded-xl bg-secondary font-medium capitalize border border-border/50"
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-secondary border border-border/50 group"
                     >
-                      {a.ability.name.replace("-", " ")}
+                      <span className="font-semibold capitalize text-foreground">
+                        {a.ability.name.replace("-", " ")}
+                      </span>
+                      {a.is_hidden && (
+                        <Badge variant="outline" className="text-[10px] uppercase tracking-wider h-5 px-1.5 bg-primary/5 text-primary border-primary/20">
+                          Hidden
+                        </Badge>
+                      )}
                     </div>
                   ))}
                 </div>
