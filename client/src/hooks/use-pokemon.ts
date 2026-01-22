@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
-import { type Favorite } from "@shared/schema";
+import { type Favorite, type TeamWithMembers } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
 const POKEAPI_BASE = "https://pokeapi.co/api/v2";
@@ -133,7 +133,7 @@ export function useFavorites() {
     queryFn: async () => {
       const res = await fetch(api.favorites.list.path);
       if (!res.ok) throw new Error("Failed to fetch favorites");
-      return api.favorites.list.responses[200].parse(await res.json());
+      return (await res.json()) as Favorite[];
     },
   });
 }
@@ -181,6 +181,76 @@ export function useToggleFavorite() {
         title: "Error",
         description: "Could not update favorites. Please try again.",
         variant: "destructive",
+      });
+    },
+  });
+}
+
+// --- Backend API Hooks (Teams) ---
+
+export function useTeams() {
+  return useQuery({
+    queryKey: [api.teams.list.path],
+    queryFn: async () => {
+      const res = await fetch(api.teams.list.path);
+      if (!res.ok) throw new Error("Failed to fetch teams");
+      return (await res.json()) as TeamWithMembers[];
+    },
+  });
+}
+
+export function useTeam(id: number) {
+  return useQuery({
+    queryKey: [api.teams.get.path, id],
+    queryFn: async () => {
+      const url = buildUrl(api.teams.get.path, { id });
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Failed to fetch team");
+      return (await res.json()) as TeamWithMembers;
+    },
+    enabled: !!id,
+  });
+}
+
+export function useCreateTeam() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (data: { team: { name: string, description?: string }, members: Omit<Favorite, "id" | "pokemonId" | "teamId" | "slot"> & { pokemonId: number, slot: number }[] }) => {
+      const res = await fetch(api.teams.create.path, {
+        method: api.teams.create.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Failed to create team");
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.teams.list.path] });
+      toast({
+        title: "Success",
+        description: "Team created successfully!",
+      });
+    },
+  });
+}
+
+export function useDeleteTeam() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const url = buildUrl(api.teams.delete.path, { id });
+      const res = await fetch(url, { method: api.teams.delete.method });
+      if (!res.ok) throw new Error("Failed to delete team");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.teams.list.path] });
+      toast({
+        title: "Success",
+        description: "Team deleted successfully!",
       });
     },
   });

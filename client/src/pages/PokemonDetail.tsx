@@ -1,6 +1,6 @@
 import { useRoute } from "wouter";
-import { usePokemonDetail, usePokemonSpecies } from "@/hooks/use-pokemon";
-import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook, Volume2, Info } from "lucide-react";
+import { usePokemonDetail, usePokemonSpecies, useTeams, useCreateTeam } from "@/hooks/use-pokemon";
+import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook, Volume2, Info, Plus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { TypeBadge } from "@/components/TypeBadge";
@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 
 export default function PokemonDetail() {
   const [, params] = useRoute("/pokemon/:id");
@@ -19,7 +20,10 @@ export default function PokemonDetail() {
   const { data: pokemon, isLoading: isPokemonLoading, error: pokemonError } = usePokemonDetail(id);
   const { data: species, isLoading: isSpeciesLoading } = usePokemonSpecies(id);
   const { data: favorites = [] } = useFavorites();
+  const { data: teams = [] } = useTeams();
   const { mutate: toggleFavorite, isPending } = useToggleFavorite();
+  const { mutate: createTeam } = useCreateTeam();
+  const { toast } = useToast();
 
   const isFavorite = favorites.some((f) => f.pokemonId === id);
 
@@ -32,6 +36,38 @@ export default function PokemonDetail() {
       const audio = new Audio(pokemon.cries.latest);
       audio.play();
     }
+  };
+
+  const handleAddToTeam = (teamId: number) => {
+    const team = teams.find(t => t.id === teamId);
+    if (!team) return;
+
+    if (team.members.length >= 6) {
+      toast({ title: "Team Full", description: "This team already has 6 Pokemon.", variant: "destructive" });
+      return;
+    }
+
+    if (team.members.some(m => m.pokemonId === id)) {
+      toast({ title: "Already in Team", description: "This Pokemon is already in this team.", variant: "destructive" });
+      return;
+    }
+
+    const members = [...team.members.map(m => ({
+      pokemonId: m.pokemonId,
+      name: m.name,
+      sprite: m.sprite,
+      slot: m.slot
+    })), {
+      pokemonId: id,
+      name: pokemon!.name,
+      sprite: pokemon!.sprites.other["official-artwork"].front_default,
+      slot: team.members.length + 1
+    }];
+
+    createTeam({
+      team: { name: team.name, description: team.description || undefined },
+      members
+    });
   };
 
   const isLoading = isPokemonLoading || isSpeciesLoading;
@@ -142,23 +178,61 @@ export default function PokemonDetail() {
                 ))}
               </div>
             </div>
-            <Button
-              size="icon"
-              variant={isFavorite ? "default" : "outline"}
-              className={cn(
-                "h-14 w-14 rounded-2xl transition-all duration-300",
-                isFavorite && "bg-red-500 hover:bg-red-600 border-none shadow-lg shadow-red-500/20"
-              )}
-              onClick={() => toggleFavorite({
-                id: pokemon.id,
-                name: pokemon.name,
-                image: pokemon.sprites.other["official-artwork"].front_default,
-                url: ""
-              })}
-              disabled={isPending}
-            >
-              <Heart className={cn("w-6 h-6", isFavorite && "fill-current")} />
-            </Button>
+            <div className="flex gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="h-14 w-14 rounded-2xl transition-all duration-300 hover:bg-primary/5 hover:text-primary"
+                  >
+                    <Plus className="w-6 h-6" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2">
+                  <DropdownMenuLabel>Add to Team</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {teams.length === 0 ? (
+                    <div className="p-4 text-center">
+                      <p className="text-xs text-muted-foreground mb-2">No teams created yet</p>
+                      <Link href="/teams">
+                        <Button size="sm" variant="ghost" className="w-full text-xs">Create a Team</Button>
+                      </Link>
+                    </div>
+                  ) : (
+                    teams.map((team) => (
+                      <DropdownMenuItem 
+                        key={team.id} 
+                        onClick={() => handleAddToTeam(team.id)}
+                        className="rounded-xl cursor-pointer py-3"
+                      >
+                        <Users className="w-4 h-4 mr-2 opacity-50" />
+                        <span className="font-medium truncate">{team.name}</span>
+                        <span className="ml-auto text-[10px] text-muted-foreground">{team.members.length}/6</span>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <Button
+                size="icon"
+                variant={isFavorite ? "default" : "outline"}
+                className={cn(
+                  "h-14 w-14 rounded-2xl transition-all duration-300",
+                  isFavorite && "bg-red-500 hover:bg-red-600 border-none shadow-lg shadow-red-500/20"
+                )}
+                onClick={() => toggleFavorite({
+                  id: pokemon.id,
+                  name: pokemon.name,
+                  image: pokemon.sprites.other["official-artwork"].front_default,
+                  url: ""
+                })}
+                disabled={isPending}
+              >
+                <Heart className={cn("w-6 h-6", isFavorite && "fill-current")} />
+              </Button>
+            </div>
           </div>
 
           {description && (

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertFavoriteSchema, favorites } from './schema';
+import { insertFavoriteSchema, favorites, insertTeamSchema, teams, teamMembers } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -35,6 +35,48 @@ export const api = {
     delete: {
       method: 'DELETE' as const,
       path: '/api/favorites/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+  teams: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/teams',
+      responses: {
+        200: z.array(z.custom<typeof teams.$inferSelect & { members: (typeof teamMembers.$inferSelect)[] }>()),
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/teams/:id',
+      responses: {
+        200: z.custom<typeof teams.$inferSelect & { members: (typeof teamMembers.$inferSelect)[] }>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/teams',
+      input: z.object({
+        team: insertTeamSchema,
+        members: z.array(z.object({
+          pokemonId: z.number(),
+          name: z.string(),
+          sprite: z.string(),
+          slot: z.number(),
+        })).max(6),
+      }),
+      responses: {
+        201: z.any(),
+        400: errorSchemas.validation,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/teams/:id',
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,
