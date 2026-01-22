@@ -26,7 +26,7 @@ export function PokemonCard({ pokemon, index = 0 }: PokemonCardProps) {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.05 }}
+      transition={{ duration: 0.3, delay: (index % 10) * 0.05 }}
     >
       <Link href={`/pokemon/${pokemon.id}`} className="block group">
         <div className="pokemon-card relative bg-white dark:bg-card rounded-3xl p-6 border border-border/50 shadow-sm hover:border-primary/20 overflow-visible h-full">

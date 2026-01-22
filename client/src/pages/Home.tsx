@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { usePokemonList } from "@/hooks/use-pokemon";
+import { usePokemonList, REGIONS, type RegionName } from "@/hooks/use-pokemon";
 import { PokemonCard } from "@/components/PokemonCard";
 import { SearchBar } from "@/components/SearchBar";
 import { Loader2 } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 export default function Home() {
-  const { data: pokemon, isLoading, error } = usePokemonList();
+  const [region, setRegion] = useState<RegionName>("Kanto");
+  const { data: pokemon, isLoading, error } = usePokemonList(region);
   const [search, setSearch] = useState("");
 
   const filteredPokemon = pokemon?.filter((p) =>
@@ -25,20 +28,37 @@ export default function Home() {
   }
 
   return (
-    <div className="space-y-12 pb-20">
+    <div className="space-y-8 pb-20">
       {/* Hero Section */}
-      <section className="relative pt-12 pb-8 text-center space-y-6">
+      <section className="relative pt-12 pb-4 text-center space-y-6">
         <h1 className="text-5xl md:text-7xl font-display font-black tracking-tighter text-foreground bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/70">
           Who's that <br className="hidden sm:block" />
           <span className="text-primary">Pokémon?</span>
         </h1>
-        <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-          Explore the world of Pokémon. Search for your favorites and build your ultimate team.
-        </p>
         
-        <div className="pt-4">
+        <div className="pt-4 px-4 max-w-md mx-auto">
           <SearchBar value={search} onChange={setSearch} />
         </div>
+      </section>
+
+      {/* Region Filter */}
+      <section className="container mx-auto px-4">
+        <Tabs value={region} onValueChange={(v) => setRegion(v as RegionName)} className="w-full">
+          <ScrollArea className="w-full whitespace-nowrap rounded-lg">
+            <TabsList className="inline-flex w-full sm:w-auto h-11 p-1 bg-muted/50">
+              {REGIONS.map((r) => (
+                <TabsTrigger 
+                  key={r.name} 
+                  value={r.name}
+                  className="px-6 rounded-md font-medium transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm"
+                >
+                  {r.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <ScrollBar orientation="horizontal" className="invisible" />
+          </ScrollArea>
+        </Tabs>
       </section>
 
       {/* Grid Section */}
@@ -57,7 +77,7 @@ export default function Home() {
             <p className="text-2xl font-bold text-muted-foreground">No Pokémon found matching "{search}"</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 md:gap-8">
+          <div className="grid grid-cols-2 md:md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 md:gap-8">
             {filteredPokemon?.map((p, index) => (
               <PokemonCard key={p.id} pokemon={p} index={index} />
             ))}

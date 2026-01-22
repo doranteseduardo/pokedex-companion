@@ -37,12 +37,29 @@ const getIdFromUrl = (url: string) => {
 
 // --- External API Hooks ---
 
-// Fetch list of 151 Pokemon
-export function usePokemonList() {
+// Define regions and their ID ranges
+export const REGIONS = [
+  { name: "Kanto", offset: 0, limit: 151 },
+  { name: "Johto", offset: 151, limit: 100 },
+  { name: "Hoenn", offset: 251, limit: 135 },
+  { name: "Sinnoh", offset: 386, limit: 107 },
+  { name: "Unova", offset: 493, limit: 156 },
+  { name: "Kalos", offset: 649, limit: 72 },
+  { name: "Alola", offset: 721, limit: 88 },
+  { name: "Galar", offset: 809, limit: 96 },
+  { name: "Paldea", offset: 905, limit: 120 },
+] as const;
+
+export type RegionName = typeof REGIONS[number]["name"];
+
+// Fetch list of Pokemon by region
+export function usePokemonList(regionName: RegionName = "Kanto") {
+  const region = REGIONS.find(r => r.name === regionName) || REGIONS[0];
+  
   return useQuery({
-    queryKey: ["pokemon-list"],
+    queryKey: ["pokemon-list", regionName],
     queryFn: async () => {
-      const res = await fetch(`${POKEAPI_BASE}/pokemon?limit=151`);
+      const res = await fetch(`${POKEAPI_BASE}/pokemon?offset=${region.offset}&limit=${region.limit}`);
       if (!res.ok) throw new Error("Failed to fetch Pokemon list");
       const data = await res.json();
       
