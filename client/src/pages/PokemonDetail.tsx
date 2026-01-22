@@ -1,22 +1,31 @@
 import { useRoute } from "wouter";
-import { usePokemonDetail } from "@/hooks/use-pokemon";
-import { Loader2, ArrowLeft, Heart, Ruler, Weight } from "lucide-react";
+import { usePokemonDetail, usePokemonSpecies } from "@/hooks/use-pokemon";
+import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { TypeBadge } from "@/components/TypeBadge";
 import { StatBar } from "@/components/StatBar";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useFavorites, useToggleFavorite } from "@/hooks/use-pokemon";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function PokemonDetail() {
   const [, params] = useRoute("/pokemon/:id");
   const id = parseInt(params?.id || "0");
-  const { data: pokemon, isLoading, error } = usePokemonDetail(id);
+  const { data: pokemon, isLoading: isPokemonLoading, error: pokemonError } = usePokemonDetail(id);
+  const { data: species, isLoading: isSpeciesLoading } = usePokemonSpecies(id);
   const { data: favorites = [] } = useFavorites();
   const { mutate: toggleFavorite, isPending } = useToggleFavorite();
 
   const isFavorite = favorites.some((f) => f.pokemonId === id);
+
+  const description = species?.flavor_text_entries
+    .find((entry) => entry.language.name === "en")
+    ?.flavor_text.replace(/\f/g, " ");
+
+  const isLoading = isPokemonLoading || isSpeciesLoading;
 
   if (isLoading) {
     return (
@@ -26,7 +35,7 @@ export default function PokemonDetail() {
     );
   }
 
-  if (error || !pokemon) {
+  if (pokemonError || !pokemon) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-8 text-center">
         <h2 className="text-2xl font-bold mb-4">Pokémon not found</h2>
@@ -51,22 +60,50 @@ export default function PokemonDetail() {
         </Link>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-12 items-start">
+      <div className="grid lg:grid-cols-2 gap-12 items-start">
         {/* Visuals Column */}
-        <motion.div 
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="relative aspect-square rounded-[3rem] bg-gradient-to-br from-primary/5 to-primary/20 flex items-center justify-center p-12 overflow-hidden"
-        >
-          <div className="absolute top-10 right-10 text-9xl font-black text-primary/5 select-none">
-            #{String(pokemon.id).padStart(3, "0")}
-          </div>
-          <img
-            src={pokemon.sprites.other["official-artwork"].front_default}
-            alt={pokemon.name}
-            className="w-full h-full object-contain relative z-10 drop-shadow-2xl"
-          />
-        </motion.div>
+        <div className="space-y-6">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="relative aspect-square rounded-[3rem] bg-gradient-to-br from-primary/5 to-primary/20 flex items-center justify-center p-12 overflow-hidden"
+          >
+            <div className="absolute top-10 right-10 text-9xl font-black text-primary/5 select-none">
+              #{String(pokemon.id).padStart(3, "0")}
+            </div>
+            <img
+              src={pokemon.sprites.other["official-artwork"].front_default}
+              alt={pokemon.name}
+              className="w-full h-full object-contain relative z-10 drop-shadow-2xl"
+            />
+          </motion.div>
+
+          {/* Alternate Forms / Varieties */}
+          {species?.varieties && species.varieties.length > 1 && (
+            <div className="bg-card p-6 rounded-[2rem] border border-border/50">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center">
+                <SwatchBook className="w-4 h-4 mr-2" />
+                Forms & Varieties
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {species.varieties.map((v) => {
+                  const variantId = v.pokemon.url.split("/").filter(Boolean).pop();
+                  return (
+                    <Link key={v.pokemon.name} href={`/pokemon/${variantId}`}>
+                      <Button 
+                        variant={v.pokemon.name === pokemon.name ? "default" : "outline"}
+                        size="sm"
+                        className="capitalize rounded-xl"
+                      >
+                        {v.pokemon.name.replace(pokemon.name + "-", "") || "Standard"}
+                      </Button>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Info Column */}
         <motion.div 
@@ -104,48 +141,75 @@ export default function PokemonDetail() {
             </Button>
           </div>
 
-          {/* Physical Stats */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-card p-6 rounded-3xl border border-border/50 flex flex-col items-center text-center space-y-2">
-              <Ruler className="w-5 h-5 text-muted-foreground" />
-              <div className="text-2xl font-bold">{pokemon.height / 10}m</div>
-              <div className="text-sm text-muted-foreground font-medium">Height</div>
-            </div>
-            <div className="bg-card p-6 rounded-3xl border border-border/50 flex flex-col items-center text-center space-y-2">
-              <Weight className="w-5 h-5 text-muted-foreground" />
-              <div className="text-2xl font-bold">{pokemon.weight / 10}kg</div>
-              <div className="text-sm text-muted-foreground font-medium">Weight</div>
-            </div>
-          </div>
+          {description && (
+            <p className="text-lg text-muted-foreground leading-relaxed italic">
+              "{description}"
+            </p>
+          )}
 
-          {/* Base Stats */}
-          <div className="space-y-4">
-            <h2 className="text-xl font-bold font-display tracking-tight">Base Stats</h2>
-            <div className="bg-card p-6 rounded-3xl border border-border/50 space-y-4">
-              {pokemon.stats.map((s) => (
-                <StatBar
-                  key={s.stat.name}
-                  label={s.stat.name}
-                  value={s.base_stat}
-                />
-              ))}
-            </div>
-          </div>
+          <Tabs defaultValue="about" className="w-full">
+            <TabsList className="w-full bg-muted/50 p-1 rounded-2xl h-12">
+              <TabsTrigger value="about" className="flex-1 rounded-xl">About</TabsTrigger>
+              <TabsTrigger value="stats" className="flex-1 rounded-xl">Stats</TabsTrigger>
+              <TabsTrigger value="moves" className="flex-1 rounded-xl">Moves</TabsTrigger>
+            </TabsList>
 
-          {/* Abilities */}
-          <div className="space-y-4">
-            <h2 className="text-xl font-bold font-display tracking-tight">Abilities</h2>
-            <div className="flex flex-wrap gap-2">
-              {pokemon.abilities.map((a) => (
-                <div 
-                  key={a.ability.name}
-                  className="px-4 py-2 rounded-xl bg-secondary font-medium capitalize"
-                >
-                  {a.ability.name.replace("-", " ")}
+            <TabsContent value="about" className="mt-6 space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-card p-6 rounded-3xl border border-border/50 flex flex-col items-center text-center space-y-2">
+                  <Ruler className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-2xl font-bold">{pokemon.height / 10}m</div>
+                  <div className="text-sm text-muted-foreground font-medium">Height</div>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="bg-card p-6 rounded-3xl border border-border/50 flex flex-col items-center text-center space-y-2">
+                  <Weight className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-2xl font-bold">{pokemon.weight / 10}kg</div>
+                  <div className="text-sm text-muted-foreground font-medium">Weight</div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-lg font-bold">Abilities</h3>
+                <div className="flex flex-wrap gap-2">
+                  {pokemon.abilities.map((a) => (
+                    <div 
+                      key={a.ability.name}
+                      className="px-4 py-2 rounded-xl bg-secondary font-medium capitalize border border-border/50"
+                    >
+                      {a.ability.name.replace("-", " ")}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="stats" className="mt-6">
+              <div className="bg-card p-6 rounded-3xl border border-border/50 space-y-4">
+                {pokemon.stats.map((s) => (
+                  <StatBar
+                    key={s.stat.name}
+                    label={s.stat.name}
+                    value={s.base_stat}
+                  />
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="moves" className="mt-6">
+              <ScrollArea className="h-[400px] rounded-3xl border border-border/50 bg-card p-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {pokemon.moves.map((m) => (
+                    <div 
+                      key={m.move.name}
+                      className="px-3 py-2 rounded-lg bg-muted/30 text-xs font-medium capitalize text-center border border-border/20"
+                    >
+                      {m.move.name.replace("-", " ")}
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </TabsContent>
+          </Tabs>
         </motion.div>
       </div>
     </div>

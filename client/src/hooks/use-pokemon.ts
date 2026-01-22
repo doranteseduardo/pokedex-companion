@@ -20,6 +20,7 @@ export interface PokemonDetail {
   types: Array<{ type: { name: string } }>;
   stats: Array<{ base_stat: number; stat: { name: string } }>;
   abilities: Array<{ ability: { name: string } }>;
+  moves: Array<{ move: { name: string } }>;
   sprites: {
     other: {
       "official-artwork": {
@@ -27,6 +28,18 @@ export interface PokemonDetail {
       };
     };
   };
+}
+
+export interface PokemonSpecies {
+  flavor_text_entries: Array<{
+    flavor_text: string;
+    language: { name: string };
+    version: { name: string };
+  }>;
+  varieties: Array<{
+    is_default: boolean;
+    pokemon: { name: string; url: string };
+  }>;
 }
 
 // Helper to extract ID from URL
@@ -84,6 +97,20 @@ export function usePokemonDetail(id: number) {
       const res = await fetch(`${POKEAPI_BASE}/pokemon/${id}`);
       if (!res.ok) throw new Error("Failed to fetch Pokemon details");
       return (await res.json()) as PokemonDetail;
+    },
+    enabled: !!id,
+    staleTime: 1000 * 60 * 60, // 1 hour
+  });
+}
+
+// Fetch Pokemon species (for description and varieties)
+export function usePokemonSpecies(id: number) {
+  return useQuery({
+    queryKey: ["pokemon-species", id],
+    queryFn: async () => {
+      const res = await fetch(`${POKEAPI_BASE}/pokemon-species/${id}`);
+      if (!res.ok) throw new Error("Failed to fetch Pokemon species");
+      return (await res.json()) as PokemonSpecies;
     },
     enabled: !!id,
     staleTime: 1000 * 60 * 60, // 1 hour
