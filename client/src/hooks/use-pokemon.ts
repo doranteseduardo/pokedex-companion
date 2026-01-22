@@ -17,6 +17,7 @@ export interface PokemonDetail {
   name: string;
   height: number;
   weight: number;
+  base_experience: number;
   types: Array<{ type: { name: string } }>;
   stats: Array<{ base_stat: number; stat: { name: string } }>;
   abilities: Array<{ 
@@ -24,7 +25,14 @@ export interface PokemonDetail {
     is_hidden: boolean;
     slot: number;
   }>;
-  moves: Array<{ move: { name: string } }>;
+  moves: Array<{ 
+    move: { name: string; url: string };
+    version_group_details: Array<{
+      level_learned_at: number;
+      move_learn_method: { name: string };
+      version_group: { name: string };
+    }>;
+  }>;
   sprites: {
     other: {
       "official-artwork": {
@@ -35,6 +43,22 @@ export interface PokemonDetail {
   cries?: {
     latest: string;
     legacy: string;
+  };
+  held_items: Array<{
+    item: { name: string; url: string };
+  }>;
+}
+
+export interface EvolutionChain {
+  chain: {
+    species: { name: string; url: string };
+    evolves_to: Array<{
+      species: { name: string; url: string };
+      evolves_to: Array<{
+        species: { name: string; url: string };
+        evolves_to: any[];
+      }>;
+    }>;
   };
 }
 
@@ -48,12 +72,21 @@ export interface PokemonSpecies {
     is_default: boolean;
     pokemon: { name: string; url: string };
   }>;
+  egg_groups: Array<{ name: string }>;
+  gender_rate: number;
+  capture_rate: number;
+  base_happiness: number;
+  growth_rate: { name: string };
+  habitat: { name: string } | null;
+  shape: { name: string };
+  color: { name: string };
+  evolution_chain: { url: string };
 }
 
 // Helper to extract ID from URL
 const getIdFromUrl = (url: string) => {
-  const parts = url.split("/");
-  return parseInt(parts[parts.length - 2]);
+  const parts = url.split("/").filter(Boolean);
+  return parseInt(parts[parts.length - 1]);
 };
 
 // --- External API Hooks ---
@@ -111,7 +144,7 @@ export function usePokemonDetail(id: number) {
   });
 }
 
-// Fetch Pokemon species (for description and varieties)
+// Fetch Pokemon species
 export function usePokemonSpecies(id: number) {
   return useQuery({
     queryKey: ["pokemon-species", id],
@@ -121,6 +154,21 @@ export function usePokemonSpecies(id: number) {
       return (await res.json()) as PokemonSpecies;
     },
     enabled: !!id,
+    staleTime: 1000 * 60 * 60, // 1 hour
+  });
+}
+
+// Fetch Evolution Chain
+export function useEvolutionChain(url?: string) {
+  return useQuery({
+    queryKey: ["evolution-chain", url],
+    queryFn: async () => {
+      if (!url) return null;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Failed to fetch evolution chain");
+      return (await res.json()) as EvolutionChain;
+    },
+    enabled: !!url,
     staleTime: 1000 * 60 * 60, // 1 hour
   });
 }
