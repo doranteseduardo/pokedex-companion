@@ -1,0 +1,60 @@
+# PokéDex Application
+
+## Overview
+
+A full-stack Pokémon encyclopedia and team builder application. Users can browse Pokémon from the PokeAPI, save favorites, and create custom teams of up to 6 Pokémon. The app features a modern React frontend with a Pokédex-inspired red theme and an Express.js backend with PostgreSQL for persistent storage.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter (lightweight client-side routing)
+- **State Management**: TanStack React Query for server state caching and synchronization
+- **Styling**: Tailwind CSS with CSS custom properties for theming
+- **UI Components**: shadcn/ui component library (Radix UI primitives)
+- **Animations**: Framer Motion for smooth transitions and hover effects
+- **Build Tool**: Vite with path aliases (@/, @shared/, @assets/)
+
+### Backend Architecture
+- **Framework**: Express.js 5 with TypeScript
+- **API Pattern**: RESTful JSON API with typed route definitions in shared/routes.ts
+- **Database ORM**: Drizzle ORM with PostgreSQL
+- **Schema Validation**: Zod schemas generated from Drizzle tables via drizzle-zod
+- **Development**: Hot module replacement via Vite middleware in development
+
+### Data Layer
+- **Database**: PostgreSQL with Drizzle ORM
+- **Schema Location**: shared/schema.ts defines tables for favorites, teams, and team_members
+- **Migrations**: Drizzle Kit manages schema migrations (output to /migrations)
+- **Storage Pattern**: DatabaseStorage class implements IStorage interface for all database operations
+
+### Shared Code Architecture
+- **Schema Types**: TypeScript types exported from shared/schema.ts used by both client and server
+- **Route Definitions**: shared/routes.ts defines API endpoints with Zod input/output schemas
+- **Type Safety**: End-to-end type safety from database schema through API to frontend
+
+### Key Design Decisions
+1. **Monorepo Structure**: Client, server, and shared code colocated with path aliases
+2. **External API Integration**: Pokémon data fetched from PokeAPI (https://pokeapi.co/api/v2/pokemon)
+3. **Hybrid Data Strategy**: External API for Pokémon data, local PostgreSQL for user data (favorites, teams)
+4. **Component Library**: shadcn/ui chosen for accessible, customizable components that can be modified directly
+
+## External Dependencies
+
+### External APIs
+- **PokeAPI**: https://pokeapi.co/api/v2/pokemon - Source for all Pokémon data including sprites, stats, types, abilities, and evolution chains
+
+### Database
+- **PostgreSQL**: Primary database for storing user favorites and custom teams
+- **Connection**: DATABASE_URL environment variable required
+
+### Key NPM Packages
+- **@tanstack/react-query**: Server state management and caching
+- **drizzle-orm / drizzle-kit**: Database ORM and migration tooling
+- **framer-motion**: Animation library for UI transitions
+- **date-fns**: Date formatting utilities
+- **zod**: Runtime schema validation

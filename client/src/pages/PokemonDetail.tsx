@@ -69,7 +69,7 @@ export default function PokemonDetail() {
 
     createTeam({
       team: { name: team.name, description: team.description || undefined },
-      members
+      members: members as any
     });
   };
 
@@ -261,7 +261,7 @@ export default function PokemonDetail() {
               </h1>
               <div className="flex flex-wrap gap-2">
                 {pokemon.types.map((t) => (
-                  <TypeBadge key={t.type.name} type={t.type.name} size="lg" />
+                  <TypeBadge key={t.type.name} type={t.type.name} />
                 ))}
               </div>
             </div>
@@ -435,7 +435,7 @@ export default function PokemonDetail() {
                       <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Primary Types</h4>
                       <div className="flex flex-wrap gap-3">
                         {pokemon.types.map(t => (
-                          <TypeBadge key={t.type.name} type={t.type.name} size="lg" />
+                          <TypeBadge key={t.type.name} type={t.type.name} />
                         ))}
                       </div>
                     </div>
