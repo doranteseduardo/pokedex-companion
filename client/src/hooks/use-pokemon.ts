@@ -158,22 +158,19 @@ export function usePokemonSpecies(id: number) {
   });
 }
 
-// Fetch Evolution Chain
-export function useEvolutionChain(url?: string) {
+// Fetch all Types
+export function usePokemonTypes() {
   return useQuery({
-    queryKey: ["evolution-chain", url],
+    queryKey: ["pokemon-types"],
     queryFn: async () => {
-      if (!url) return null;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("Failed to fetch evolution chain");
-      return (await res.json()) as EvolutionChain;
+      const res = await fetch(`${POKEAPI_BASE}/type`);
+      if (!res.ok) throw new Error("Failed to fetch types");
+      const data = await res.json();
+      return data.results.map((t: any) => t.name) as string[];
     },
-    enabled: !!url,
-    staleTime: 1000 * 60 * 60, // 1 hour
+    staleTime: 1000 * 60 * 60 * 24,
   });
 }
-
-// --- Backend API Hooks (Favorites) ---
 
 export function useFavorites() {
   return useQuery({

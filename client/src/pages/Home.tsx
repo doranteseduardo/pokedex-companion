@@ -1,19 +1,53 @@
-import { useState } from "react";
-import { usePokemonList, REGIONS, type RegionName } from "@/hooks/use-pokemon";
+import { useState, useMemo } from "react";
+import { usePokemonList, usePokemonTypes, REGIONS, type RegionName, usePokemonDetail } from "@/hooks/use-pokemon";
 import { PokemonCard } from "@/components/PokemonCard";
 import { SearchBar } from "@/components/SearchBar";
-import { Loader2 } from "lucide-react";
+import { Loader2, Filter, SlidersHorizontal, X } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+  DropdownMenuCheckboxItem,
+} from "@/components/ui/dropdown-menu";
 
 export default function Home() {
   const [region, setRegion] = useState<RegionName>("Kanto");
   const { data: pokemon, isLoading, error } = usePokemonList(region);
+  const { data: allTypes } = usePokemonTypes();
   const [search, setSearch] = useState("");
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<"id" | "name" | "height" | "weight">("id");
 
-  const filteredPokemon = pokemon?.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredPokemon = useMemo(() => {
+    if (!pokemon) return [];
+    
+    let result = [...pokemon];
+
+    // Search filter
+    if (search) {
+      result = result.filter((p) =>
+        p.name.toLowerCase().includes(search.toLowerCase()) ||
+        String(p.id).includes(search)
+      );
+    }
+
+    // Sort
+    result.sort((a, b) => {
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "height") return (a as any).height - (b as any).height;
+      if (sortBy === "weight") return (a as any).weight - (b as any).weight;
+      return a.id - b.id;
+    });
+
+    return result;
+  }, [pokemon, search, sortBy]);
 
   if (error) {
     return (
@@ -36,8 +70,25 @@ export default function Home() {
           <span className="text-primary">Pokémon?</span>
         </h1>
         
-        <div className="pt-4 px-4 max-w-md mx-auto">
-          <SearchBar value={search} onChange={setSearch} />
+        <div className="pt-4 px-4 max-w-2xl mx-auto flex gap-3">
+          <div className="flex-1">
+            <SearchBar value={search} onChange={setSearch} />
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="h-14 w-14 rounded-2xl shrink-0">
+                <SlidersHorizontal className="w-6 h-6" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2">
+              <DropdownMenuLabel>Sort By</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem checked={sortBy === "id"} onCheckedChange={() => setSortBy("id")}>Number</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={sortBy === "name"} onCheckedChange={() => setSortBy("name")}>Name</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={sortBy === "height"} onCheckedChange={() => setSortBy("height")}>Height</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={sortBy === "weight"} onCheckedChange={() => setSortBy("weight")}>Weight</DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </section>
 
@@ -77,7 +128,7 @@ export default function Home() {
             <p className="text-2xl font-bold text-muted-foreground">No Pokémon found matching "{search}"</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 md:gap-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 md:gap-8">
             {filteredPokemon?.map((p, index) => (
               <PokemonCard key={p.id} pokemon={p} index={index} />
             ))}

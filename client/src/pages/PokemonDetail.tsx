@@ -331,6 +331,7 @@ export default function PokemonDetail() {
             <TabsList className="w-full bg-muted/50 p-1 rounded-2xl h-12">
               <TabsTrigger value="about" className="flex-1 rounded-xl">About</TabsTrigger>
               <TabsTrigger value="stats" className="flex-1 rounded-xl">Stats</TabsTrigger>
+              <TabsTrigger value="relations" className="flex-1 rounded-xl">Types</TabsTrigger>
               <TabsTrigger value="moves" className="flex-1 rounded-xl">Moves</TabsTrigger>
               <TabsTrigger value="evolution" className="flex-1 rounded-xl">Evo</TabsTrigger>
             </TabsList>
@@ -415,6 +416,55 @@ export default function PokemonDetail() {
                   <span className="text-2xl font-black text-primary">
                     {pokemon.stats.reduce((acc, s) => acc + s.base_stat, 0)}
                   </span>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="relations" className="mt-6">
+              <div className="bg-card p-8 rounded-[2.5rem] border border-border/50 space-y-8">
+                <div className="space-y-4">
+                  <h3 className="text-lg font-bold font-display flex items-center">
+                    <Shield className="w-5 h-5 mr-2 text-primary" />
+                    Types & Relations
+                  </h3>
+                  <p className="text-sm text-muted-foreground">Effectiveness of different types against {pokemon.name}.</p>
+                  
+                  <div className="space-y-6">
+                    <div className="space-y-3">
+                      <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Primary Types</h4>
+                      <div className="flex flex-wrap gap-3">
+                        {pokemon.types.map(t => (
+                          <TypeBadge key={t.type.name} type={t.type.name} size="lg" />
+                        ))}
+                      </div>
+                    </div>
+
+                    <Separator className="opacity-50" />
+
+                    <div className="space-y-3">
+                      <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Type Advantages</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="p-4 rounded-2xl bg-primary/5 border border-primary/10">
+                          <div className="text-sm font-bold mb-2 flex items-center text-primary">
+                            <Target className="w-4 h-4 mr-2" />
+                            Offensive
+                          </div>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            Check moves tab for specific move power and accuracy details.
+                          </p>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-secondary/20 border border-border/50">
+                          <div className="text-sm font-bold mb-2 flex items-center">
+                            <Shield className="w-4 h-4 mr-2" />
+                            Defensive
+                          </div>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            Damage taken depends on {pokemon.name}'s dual-type combination.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </TabsContent>
