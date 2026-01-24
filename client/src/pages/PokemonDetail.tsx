@@ -20,7 +20,8 @@ export default function PokemonDetail() {
   const [, params] = useRoute("/pokemon/:id");
   const id = parseInt(params?.id || "0");
   const { data: pokemon, isLoading: isPokemonLoading, error: pokemonError } = usePokemonDetail(id);
-  const { data: species, isLoading: isSpeciesLoading } = usePokemonSpecies(id);
+  const speciesId = id > 10000 ? pokemon?.species?.url.split("/").filter(Boolean).pop() : id;
+  const { data: species, isLoading: isSpeciesLoading } = usePokemonSpecies(speciesId ? parseInt(speciesId.toString()) : id);
   const { data: evolution, isLoading: isEvolutionLoading } = useEvolutionChain(species?.evolution_chain?.url);
   const { data: favorites = [] } = useFavorites();
   const { data: teams = [] } = useTeams();
@@ -180,11 +181,11 @@ export default function PokemonDetail() {
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-medium text-muted-foreground">Capture Rate</span>
-                  <span className="text-sm font-bold">{species?.capture_rate}</span>
+                  <span className="text-sm font-bold">{species?.capture_rate ?? 0}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-medium text-muted-foreground">Growth Rate</span>
-                  <span className="text-sm font-bold capitalize">{species?.growth_rate.name.replace("-", " ")}</span>
+                  <span className="text-sm font-bold capitalize">{species?.growth_rate?.name?.replace("-", " ") ?? "Unknown"}</span>
                 </div>
               </div>
             </div>
@@ -205,17 +206,17 @@ export default function PokemonDetail() {
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-medium text-muted-foreground">Gender Rate</span>
                   <span className="text-sm font-bold">
-                    {species?.gender_rate === -1 ? "Genderless" : (
+                    {!species ? "Unknown" : species.gender_rate === -1 ? "Genderless" : (
                       <span className="flex items-center gap-2">
-                        <span className="text-blue-500">{(8 - species!.gender_rate) * 12.5}% ♂</span>
-                        <span className="text-pink-500">{species!.gender_rate * 12.5}% ♀</span>
+                        <span className="text-blue-500">{(8 - species.gender_rate) * 12.5}% ♂</span>
+                        <span className="text-pink-500">{species.gender_rate * 12.5}% ♀</span>
                       </span>
                     )}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-medium text-muted-foreground">Happiness</span>
-                  <span className="text-sm font-bold">{species?.base_happiness}</span>
+                  <span className="text-sm font-bold">{species?.base_happiness ?? 0}</span>
                 </div>
               </div>
             </div>
@@ -351,12 +352,12 @@ export default function PokemonDetail() {
                 </div>
                 <div className="bg-card p-4 rounded-3xl border border-border/50 flex flex-col items-center text-center space-y-1">
                   <MapPin className="w-4 h-4 text-muted-foreground" />
-                  <div className="text-xl font-bold capitalize">{species?.habitat?.name || "None"}</div>
+                  <div className="text-xl font-bold capitalize">{species?.habitat?.name ?? "None"}</div>
                   <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Habitat</div>
                 </div>
                 <div className="bg-card p-4 rounded-3xl border border-border/50 flex flex-col items-center text-center space-y-1">
                   <Dna className="w-4 h-4 text-muted-foreground" />
-                  <div className="text-xl font-bold capitalize">{species?.shape.name || "None"}</div>
+                  <div className="text-xl font-bold capitalize">{species?.shape?.name ?? "None"}</div>
                   <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Shape</div>
                 </div>
               </div>
