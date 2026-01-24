@@ -1,5 +1,5 @@
 import { useRoute } from "wouter";
-import { usePokemonDetail, usePokemonSpecies, useTeams, useCreateTeam, useEvolutionChain } from "@/hooks/use-pokemon";
+import { usePokemonDetail, usePokemonSpecies, useTeams, useCreateTeam, useEvolutionChain, useAbility } from "@/hooks/use-pokemon";
 import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook, Volume2, Info, Plus, Users, Zap, Shield, Target, Swords, Brain, Fingerprint, Dna, MapPin, Egg, HeartPulse } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
@@ -15,6 +15,20 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+
+function AbilityInfo({ name }: { name: string }) {
+  const { data: ability, isLoading } = useAbility(name);
+
+  if (isLoading) return <Loader2 className="w-3 h-3 animate-spin" />;
+  
+  const effect = ability?.effect_entries.find(e => e.language.name === "en")?.short_effect;
+  
+  return (
+    <div className="max-w-xs p-2">
+      <p className="text-xs leading-relaxed">{effect || "No description available."}</p>
+    </div>
+  );
+}
 
 export default function PokemonDetail() {
   const [, params] = useRoute("/pokemon/:id");
@@ -369,19 +383,30 @@ export default function PokemonDetail() {
                 </h3>
                 <div className="flex flex-wrap gap-3">
                   {pokemon.abilities.map((a) => (
-                    <div 
-                      key={a.ability.name}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-secondary border border-border/50 group"
-                    >
-                      <span className="font-semibold capitalize text-foreground">
-                        {a.ability.name.replace("-", " ")}
-                      </span>
-                      {a.is_hidden && (
-                        <Badge variant="outline" className="text-[10px] uppercase tracking-wider h-5 px-1.5 bg-primary/5 text-primary border-primary/20">
-                          Hidden
-                        </Badge>
-                      )}
-                    </div>
+                    <TooltipProvider key={a.ability.name}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div 
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-secondary border border-border/50 group cursor-help hover:border-primary/30 transition-colors"
+                          >
+                            <span className="font-semibold capitalize text-foreground">
+                              {a.ability.name.replace("-", " ")}
+                            </span>
+                            {a.is_hidden && (
+                              <Badge variant="outline" className="text-[10px] uppercase tracking-wider h-5 px-1.5 bg-primary/5 text-primary border-primary/20">
+                                Hidden
+                              </Badge>
+                            )}
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="bg-card border-border/50 p-3 rounded-2xl shadow-xl">
+                          <div className="space-y-2">
+                            <h4 className="font-bold capitalize text-sm">{a.ability.name.replace("-", " ")}</h4>
+                            <AbilityInfo name={a.ability.name} />
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   ))}
                 </div>
               </div>

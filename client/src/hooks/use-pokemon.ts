@@ -87,6 +87,16 @@ export interface PokemonSpecies {
   evolution_chain: { url: string };
 }
 
+export interface AbilityDetail {
+  id: number;
+  name: string;
+  effect_entries: Array<{
+    effect: string;
+    short_effect: string;
+    language: { name: string };
+  }>;
+}
+
 // Helper to extract ID from URL
 const getIdFromUrl = (url: string) => {
   const parts = url.split("/").filter(Boolean);
@@ -188,6 +198,20 @@ export function usePokemonTypes() {
       return data.results.map((t: any) => t.name) as string[];
     },
     staleTime: 1000 * 60 * 60 * 24,
+  });
+}
+
+// Fetch Ability details
+export function useAbility(nameOrId: string | number) {
+  return useQuery({
+    queryKey: ["ability", nameOrId],
+    queryFn: async () => {
+      const res = await fetch(`${POKEAPI_BASE}/ability/${nameOrId}`);
+      if (!res.ok) throw new Error("Failed to fetch ability details");
+      return (await res.json()) as AbilityDetail;
+    },
+    enabled: !!nameOrId,
+    staleTime: 1000 * 60 * 60 * 24, // 24 hours
   });
 }
 
