@@ -40,6 +40,10 @@ export interface PokemonDetail {
       };
     };
   };
+  species: {
+    name: string;
+    url: string;
+  };
   cries?: {
     latest: string;
     legacy: string;

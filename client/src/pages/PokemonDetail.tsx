@@ -20,7 +20,7 @@ export default function PokemonDetail() {
   const [, params] = useRoute("/pokemon/:id");
   const id = parseInt(params?.id || "0");
   const { data: pokemon, isLoading: isPokemonLoading, error: pokemonError } = usePokemonDetail(id);
-  const speciesId = id > 10000 ? pokemon?.species?.url.split("/").filter(Boolean).pop() : id;
+  const speciesId = id > 10000 && pokemon?.species?.url ? pokemon.species.url.split("/").filter(Boolean).pop() : id;
   const { data: species, isLoading: isSpeciesLoading } = usePokemonSpecies(speciesId ? parseInt(speciesId.toString()) : id);
   const { data: evolution, isLoading: isEvolutionLoading } = useEvolutionChain(species?.evolution_chain?.url);
   const { data: favorites = [] } = useFavorites();
