@@ -1,6 +1,7 @@
 import { useRoute } from "wouter";
+import { useState } from "react";
 import { usePokemonDetail, usePokemonSpecies, useTeams, useCreateTeam, useEvolutionChain, useAbility } from "@/hooks/use-pokemon";
-import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook, Volume2, Info, Plus, Users, Zap, Shield, Target, Swords, Brain, Fingerprint, Dna, MapPin, Egg, HeartPulse } from "lucide-react";
+import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook, Volume2, Info, Plus, Users, Zap, Shield, Target, Swords, Brain, Fingerprint, Dna, MapPin, Egg, HeartPulse, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { TypeBadge } from "@/components/TypeBadge";
@@ -33,6 +34,7 @@ function AbilityInfo({ name }: { name: string }) {
 export default function PokemonDetail() {
   const [, params] = useRoute("/pokemon/:id");
   const id = parseInt(params?.id || "0");
+  const [isShiny, setIsShiny] = useState(false);
   const { data: pokemon, isLoading: isPokemonLoading, error: pokemonError } = usePokemonDetail(id);
   const speciesId = id > 10000 && pokemon?.species?.url ? pokemon.species.url.split("/").filter(Boolean).pop() : id;
   const { data: species, isLoading: isSpeciesLoading } = usePokemonSpecies(speciesId ? parseInt(speciesId.toString()) : id);
@@ -174,11 +176,31 @@ export default function PokemonDetail() {
             <div className="absolute top-10 right-10 text-9xl font-black text-primary/5 select-none">
               #{String(pokemon.id).padStart(3, "0")}
             </div>
-            <img
-              src={pokemon.sprites.other["official-artwork"].front_default}
-              alt={pokemon.name}
-              className="w-full h-full object-contain relative z-10 drop-shadow-2xl"
-            />
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={isShiny ? "shiny" : "default"}
+                initial={{ opacity: 0, scale: 0.8, rotate: isShiny ? 5 : -5 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ type: "spring", damping: 15 }}
+                src={isShiny ? pokemon.sprites.other["official-artwork"].front_shiny : pokemon.sprites.other["official-artwork"].front_default}
+                alt={pokemon.name}
+                className="w-full h-full object-contain relative z-10 drop-shadow-2xl"
+              />
+            </AnimatePresence>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsShiny(!isShiny)}
+              className={cn(
+                "absolute bottom-6 right-6 rounded-2xl h-12 px-4 gap-2 border-border/50 bg-background/80 backdrop-blur-sm transition-all z-20",
+                isShiny && "text-yellow-500 border-yellow-500/50 bg-yellow-500/10"
+              )}
+            >
+              <Sparkles className={cn("w-4 h-4", isShiny && "fill-current")} />
+              <span className="text-xs font-bold uppercase tracking-wider">Shiny</span>
+            </Button>
           </motion.div>
 
           {/* Training & Breeding Info */}
