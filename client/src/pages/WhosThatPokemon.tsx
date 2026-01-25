@@ -1,8 +1,8 @@
-import { useState, useEffect, useMemo } from "react";
-import { usePokemonList, usePokemonDetail } from "@/hooks/use-pokemon";
+import { useState, useEffect } from "react";
+import { usePokemonList, usePokemonDetail, type PokemonBasic } from "@/hooks/use-pokemon";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw, Trophy, HelpCircle } from "lucide-react";
+import { Loader2, RefreshCw, HelpCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -22,13 +22,13 @@ export default function WhosThatPokemon() {
 
     const randomTarget = pokemonList[Math.floor(Math.random() * pokemonList.length)];
     const otherOptions = pokemonList
-      .filter(p => p.id !== randomTarget.id)
+      .filter((p: PokemonBasic) => p.id !== randomTarget.id)
       .sort(() => 0.5 - Math.random())
       .slice(0, 3);
     
     const allOptions = [...otherOptions, randomTarget]
       .sort(() => 0.5 - Math.random())
-      .map(p => p.id);
+      .map((p: PokemonBasic) => p.id);
 
     setTargetId(randomTarget.id);
     setOptions(allOptions);
@@ -126,7 +126,7 @@ export default function WhosThatPokemon() {
 
       <div className="grid grid-cols-2 gap-4">
         {options.map((id) => {
-          const p = pokemonList?.find(pokemon => pokemon.id === id);
+          const p = pokemonList?.find((pokemon: PokemonBasic) => pokemon.id === id);
           return (
             <Button
               key={id}
