@@ -9,6 +9,7 @@ import Favorites from "@/pages/Favorites";
 import Teams from "@/pages/Teams";
 import TeamDetail from "@/pages/TeamDetail";
 import PokemonDetail from "@/pages/PokemonDetail";
+import WhosThatPokemon from "@/pages/WhosThatPokemon";
 import { Navigation } from "@/components/Navigation";
 
 function Router() {
@@ -22,6 +23,7 @@ function Router() {
           <Route path="/teams" component={Teams} />
           <Route path="/teams/:id" component={TeamDetail} />
           <Route path="/pokemon/:id" component={PokemonDetail} />
+          <Route path="/minigames/whos-that-pokemon" component={WhosThatPokemon} />
           <Route component={NotFound} />
         </Switch>
       </main>
