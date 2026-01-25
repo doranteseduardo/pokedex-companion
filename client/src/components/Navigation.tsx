@@ -1,15 +1,16 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Gamepad2, Heart, Users, HelpCircle } from "lucide-react";
+import { Gamepad2, Heart, Users, HelpCircle, Brain } from "lucide-react";
 
 export function Navigation() {
   const [location] = useLocation();
 
   const navItems = [
     { href: "/", label: "Pokedex", icon: Gamepad2 },
-    { href: "/minigames/whos-that-pokemon", label: "Minigame", icon: HelpCircle },
-    { href: "/favorites", label: "My Favorites", icon: Heart },
-    { href: "/teams", label: "Custom Teams", icon: Users },
+    { href: "/minigames/whos-that-pokemon", label: "Guess", icon: HelpCircle },
+    { href: "/minigames/memory", label: "Memory", icon: Brain },
+    { href: "/favorites", label: "Favorites", icon: Heart },
+    { href: "/teams", label: "Teams", icon: Users },
   ];
 
   return (
