@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +34,11 @@ export default function Tournament() {
     username?: string;
   }>>({
     queryKey: ["/api/tournament", selectedGame],
+    queryFn: async () => {
+      const res = await fetch(`/api/tournament/${selectedGame}`);
+      if (!res.ok) throw new Error("Failed to fetch tournament data");
+      return res.json();
+    },
   });
 
   const { data: user } = useQuery<{ id: number; username: string } | null>({
@@ -73,19 +78,27 @@ export default function Tournament() {
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {TOURNAMENT_GAMES.map((game) => (
-              <Link key={game.id} href={game.href}>
+              <div key={game.id} className="space-y-2">
                 <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full h-24 flex flex-col gap-2 rounded-2xl transition-all",
-                    selectedGame === game.id && "border-primary bg-primary/5"
-                  )}
-                  data-testid={`button-tournament-${game.id}`}
+                  variant={selectedGame === game.id ? "default" : "outline"}
+                  className="w-full h-20 flex flex-col gap-2 rounded-2xl"
+                  onClick={() => setSelectedGame(game.id)}
+                  data-testid={`button-tournament-select-${game.id}`}
                 >
                   <game.icon className="w-6 h-6" />
                   <span className="font-semibold">{game.name}</span>
                 </Button>
-              </Link>
+                <Link href={game.href}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="w-full rounded-xl"
+                    data-testid={`button-tournament-play-${game.id}`}
+                  >
+                    Play Now
+                  </Button>
+                </Link>
+              </div>
             ))}
           </div>
         </CardContent>

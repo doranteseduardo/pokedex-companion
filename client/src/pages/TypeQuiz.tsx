@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { usePokemonList, usePokemonDetail, useSubmitScore } from "@/hooks/use-pokemon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +34,11 @@ export default function TypeQuiz() {
   const [timeLeft, setTimeLeft] = useState(GAME_TIME);
   const [speedRunActive, setSpeedRunActive] = useState(false);
   const { mutate: submitScore } = useSubmitScore();
+  const scoreRef = useRef(score);
+
+  useEffect(() => {
+    scoreRef.current = score;
+  }, [score]);
 
   useEffect(() => {
     if (isSpeedRun && speedRunActive && timeLeft > 0 && !gameOver) {
@@ -42,7 +47,7 @@ export default function TypeQuiz() {
           if (t <= 1) {
             clearInterval(timer);
             playSound("win");
-            submitScore({ gameType: "type-quiz-speedrun", score });
+            submitScore({ gameType: "type-quiz-speedrun", score: scoreRef.current });
             setGameOver(true);
             return 0;
           }
@@ -52,7 +57,7 @@ export default function TypeQuiz() {
       }, 1000);
       return () => clearInterval(timer);
     }
-  }, [isSpeedRun, speedRunActive, timeLeft, gameOver, score]);
+  }, [isSpeedRun, speedRunActive, timeLeft, gameOver]);
 
   const getRandomPokemon = () => {
     if (!allPokemon || allPokemon.length === 0) return;
@@ -141,7 +146,7 @@ export default function TypeQuiz() {
         </motion.div>
         <Button
           size="lg"
-          className="rounded-2xl h-14 px-8 gap-2 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600"
+          className="rounded-2xl h-14 px-8 gap-2 bg-gradient-to-r from-orange-500 to-red-500"
           onClick={startSpeedRun}
           data-testid="button-start-speedrun"
         >
@@ -269,8 +274,8 @@ export default function TypeQuiz() {
                       variant={isSelected ? "default" : "outline"}
                       className={cn(
                         "capitalize rounded-xl h-10 transition-all",
-                        isCorrect && "bg-green-500 hover:bg-green-500 text-white",
-                        isWrong && "bg-destructive hover:bg-destructive text-white"
+                        isCorrect && "bg-green-500 text-white",
+                        isWrong && "bg-destructive text-white"
                       )}
                       onClick={() => toggleType(type)}
                       disabled={showResult}
