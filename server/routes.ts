@@ -118,11 +118,21 @@ export async function registerRoutes(
       await storage.updatePlayerPokemon(player.id, randomId);
     }
     
-    await storage.updateRoomStatus(room.id, "active");
+    // Set first player as current turn
+    const firstPlayer = room.players[0];
+    await storage.updateRoomStatus(room.id, "active", undefined, undefined, firstPlayer?.id);
     res.json({ success: true });
   });
 
   app.post("/api/game/rooms/:id/messages", async (req, res) => {
+    const room = await storage.getRoomById(Number(req.params.id));
+    if (!room) return res.status(404).send();
+    
+    // Enforce turn-based: only current turn player can ask questions
+    if (room.currentTurnPlayerId && room.currentTurnPlayerId !== req.body.playerId) {
+      return res.status(403).json({ error: "Not your turn" });
+    }
+    
     const message = await storage.addMessage({
       roomId: Number(req.params.id),
       playerId: req.body.playerId,
@@ -134,7 +144,23 @@ export async function registerRoutes(
   });
 
   app.patch("/api/game/messages/:id", async (req, res) => {
+    const message = await storage.getMessageById(Number(req.params.id));
+    if (!message) return res.status(404).send();
+    
     await storage.updateMessageAnswer(Number(req.params.id), req.body.answer);
+    
+    // Advance turn after answering a question
+    const room = await storage.getRoomById(message.roomId);
+    if (room && room.status === "active") {
+      // Find active players (not eliminated)
+      const activePlayers = room.players.filter(p => p.eliminated !== 1);
+      if (activePlayers.length > 1) {
+        const currentIndex = activePlayers.findIndex(p => p.id === room.currentTurnPlayerId);
+        const nextIndex = (currentIndex + 1) % activePlayers.length;
+        await storage.setRoomCurrentTurn(room.id, activePlayers[nextIndex].id);
+      }
+    }
+    
     res.json({ success: true });
   });
 
@@ -396,14 +422,10 @@ export async function registerRoutes(
   // User search (for adding friends)
   app.get("/api/users/search", async (req, res) => {
     if (!req.isAuthenticated()) return res.json([]);
-    const query = (req.query.q as string)?.toLowerCase();
-    if (!query) return res.json([]);
-    const user = await storage.getUserByUsername(query);
-    if (user && user.id !== req.user.id) {
-      res.json([{ id: user.id, username: user.username, profileImageUrl: user.profileImageUrl }]);
-    } else {
-      res.json([]);
-    }
+    const query = (req.query.q as string)?.trim();
+    if (!query || query.length < 1) return res.json([]);
+    const results = await storage.searchUsers(query, req.user.id);
+    res.json(results);
   });
 
   // Activity Feed Routes

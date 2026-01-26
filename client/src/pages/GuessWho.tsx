@@ -101,11 +101,15 @@ export default function GuessWho() {
 
   const handleSendQuestion = async () => {
     if (!question.trim()) return;
-    await fetch(`/api/game/rooms/${room.id}/messages`, {
+    const res = await fetch(`/api/game/rooms/${room.id}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ playerId: myPlayerId, content: question })
     });
+    if (res.status === 403) {
+      toast({ title: "Not your turn!", description: "Wait for other players to answer.", variant: "destructive" });
+      return;
+    }
     setQuestion("");
   };
 
@@ -197,6 +201,8 @@ export default function GuessWho() {
   const others = room.players.filter((p: any) => p.id !== myPlayerId);
   const winner = room.winnerId ? room.players.find((p: any) => p.id === room.winnerId) : null;
   const unreadMessages = room.messages?.filter((m: any) => !m.answer && m.playerId !== myPlayerId).length || 0;
+  const isMyTurn = room.currentTurnPlayerId === myPlayerId;
+  const currentTurnPlayer = room.players.find((p: any) => p.id === room.currentTurnPlayerId);
 
   return (
     <div className="mobile-container max-w-6xl pb-4">
@@ -210,6 +216,17 @@ export default function GuessWho() {
             <span className="text-[10px] sm:text-xs font-black text-muted-foreground uppercase tracking-widest block">Players</span>
             <span className="text-base sm:text-xl font-bold">{room.players.length}/4</span>
           </div>
+          {room.status === "active" && currentTurnPlayer && (
+            <div className={cn(
+              "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border",
+              isMyTurn ? "bg-green-500/20 border-green-500/50" : "bg-muted border-border"
+            )}>
+              <span className="text-[10px] sm:text-xs font-black text-muted-foreground uppercase tracking-widest block">Turn</span>
+              <span className={cn("text-base sm:text-xl font-bold", isMyTurn && "text-green-600 dark:text-green-400")}>
+                {isMyTurn ? "Your Turn!" : currentTurnPlayer.name}
+              </span>
+            </div>
+          )}
           {me?.isHost === 1 && room.status === "waiting" && room.players.length >= 2 && (
             <Button onClick={handleStartGame} className="rounded-xl sm:rounded-2xl px-4 sm:px-8 h-10 sm:h-14 text-sm sm:text-lg font-black italic uppercase shadow-xl shadow-primary/20 ml-auto sm:ml-0">
               Start
@@ -263,6 +280,7 @@ export default function GuessWho() {
               handleSendQuestion={handleSendQuestion}
               handleAnswer={handleAnswer}
               scrollRef={scrollRef}
+              isMyTurn={isMyTurn}
             />
           </TabsContent>
         </Tabs>
@@ -316,9 +334,16 @@ export default function GuessWho() {
         </div>
 
         <div className="lg:col-span-4 flex flex-col h-[600px] bg-muted/30 rounded-[2.5rem] border border-border p-4">
-          <div className="flex items-center gap-2 mb-4 px-2">
-            <HelpCircle className="w-5 h-5 text-primary" />
-            <h2 className="text-sm font-black uppercase tracking-widest italic">Q&A History</h2>
+          <div className="flex items-center justify-between gap-2 mb-4 px-2">
+            <div className="flex items-center gap-2">
+              <HelpCircle className="w-5 h-5 text-primary" />
+              <h2 className="text-sm font-black uppercase tracking-widest italic">Q&A History</h2>
+            </div>
+            {room.status === 'active' && (
+              <Badge variant={isMyTurn ? "default" : "secondary"} className="text-[10px]">
+                {isMyTurn ? "Your Turn!" : "Waiting..."}
+              </Badge>
+            )}
           </div>
           <ScrollArea className="flex-1 pr-4 mb-4" ref={scrollRef}>
             <div className="space-y-3">
@@ -350,8 +375,15 @@ export default function GuessWho() {
           </ScrollArea>
           {room.status === 'active' && (
             <div className="relative mt-auto">
-              <Input placeholder="Ask your question..." value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendQuestion()} className="h-14 pr-14 rounded-2xl border-2 border-primary/20 focus-visible:ring-primary shadow-lg" />
-              <Button size="icon" onClick={handleSendQuestion} className="absolute right-2 top-2 h-10 w-10 rounded-xl shadow-lg shadow-primary/30">
+              <Input 
+                placeholder={isMyTurn ? "Ask a yes/no question about your Pokemon..." : "Wait for your turn..."} 
+                value={question} 
+                onChange={e => setQuestion(e.target.value)} 
+                onKeyDown={e => e.key === 'Enter' && isMyTurn && handleSendQuestion()} 
+                disabled={!isMyTurn}
+                className={cn("h-14 pr-14 rounded-2xl border-2 focus-visible:ring-primary shadow-lg", isMyTurn ? "border-green-500/50" : "border-primary/20 opacity-60")} 
+              />
+              <Button size="icon" onClick={handleSendQuestion} disabled={!isMyTurn} className="absolute right-2 top-2 h-10 w-10 rounded-xl shadow-lg shadow-primary/30">
                 <Send className="w-5 h-5" />
               </Button>
             </div>
@@ -481,12 +513,19 @@ function MobileGameView({ me, others, roomStatus, onShowGuess }: { me: any, othe
   );
 }
 
-function MobileChatView({ room, myPlayerId, question, setQuestion, handleSendQuestion, handleAnswer, scrollRef }: any) {
+function MobileChatView({ room, myPlayerId, question, setQuestion, handleSendQuestion, handleAnswer, scrollRef, isMyTurn }: any) {
   return (
     <div className="flex flex-col h-[60vh] bg-muted/30 rounded-2xl border border-border p-3">
-      <div className="flex items-center gap-2 mb-3 px-2">
-        <MessageCircle className="w-4 h-4 text-primary" />
-        <h2 className="text-xs font-black uppercase tracking-widest italic">Q&A</h2>
+      <div className="flex items-center justify-between gap-2 mb-3 px-2">
+        <div className="flex items-center gap-2">
+          <MessageCircle className="w-4 h-4 text-primary" />
+          <h2 className="text-xs font-black uppercase tracking-widest italic">Q&A</h2>
+        </div>
+        {room.status === 'active' && (
+          <Badge variant={isMyTurn ? "default" : "secondary"} className="text-[10px]">
+            {isMyTurn ? "Your Turn - Ask!" : "Wait for your turn"}
+          </Badge>
+        )}
       </div>
       <ScrollArea className="flex-1 pr-2 mb-3" ref={scrollRef}>
         <div className="space-y-3">
@@ -519,13 +558,14 @@ function MobileChatView({ room, myPlayerId, question, setQuestion, handleSendQue
       {room.status === 'active' && (
         <div className="relative mt-auto">
           <Input 
-            placeholder="Ask a question..." 
+            placeholder={isMyTurn ? "Ask a yes/no question about your Pokemon..." : "Wait for your turn..."}
             value={question} 
             onChange={e => setQuestion(e.target.value)} 
-            onKeyDown={e => e.key === 'Enter' && handleSendQuestion()} 
-            className="h-12 pr-12 rounded-xl border-2 border-primary/20 focus-visible:ring-primary" 
+            onKeyDown={e => e.key === 'Enter' && isMyTurn && handleSendQuestion()} 
+            disabled={!isMyTurn}
+            className={cn("h-12 pr-12 rounded-xl border-2 focus-visible:ring-primary", isMyTurn ? "border-green-500/50" : "border-primary/20 opacity-60")} 
           />
-          <Button size="icon" onClick={handleSendQuestion} className="absolute right-1.5 top-1.5 h-9 w-9 rounded-lg">
+          <Button size="icon" onClick={handleSendQuestion} disabled={!isMyTurn} className="absolute right-1.5 top-1.5 h-9 w-9 rounded-lg">
             <Send className="w-4 h-4" />
           </Button>
         </div>
@@ -539,6 +579,7 @@ function PlayerArenaCard({ player, roomStatus, compact = false }: { player: any,
   const { data: species } = usePokemonSpecies(player.pokemonId || 0);
   
   const speciesData = species as any;
+  const pokemonData = pokemon as any;
   const generation = speciesData?.generation?.url ? parseInt(speciesData.generation.url.split('/').filter(Boolean).pop() || '1') : 1;
   const region = REGION_MAP[generation] || "Unknown";
   const isLegendary = speciesData?.is_legendary;
@@ -546,6 +587,15 @@ function PlayerArenaCard({ player, roomStatus, compact = false }: { player: any,
   const formCount = speciesData?.varieties?.length || 1;
   const hasMega = speciesData?.varieties?.some((v: any) => v.pokemon.name.includes('-mega'));
   const hasGmax = speciesData?.varieties?.some((v: any) => v.pokemon.name.includes('-gmax'));
+  
+  const color = speciesData?.color?.name || "unknown";
+  const habitat = speciesData?.habitat?.name || "unknown";
+  const eggGroups = speciesData?.egg_groups?.map((g: any) => g.name) || [];
+  const abilities = pokemonData?.abilities?.map((a: any) => a.ability.name) || [];
+  const stats = pokemonData?.stats || [];
+  const totalStats = stats.reduce((sum: number, s: any) => sum + (s.base_stat || 0), 0);
+  const evolutionPosition = speciesData?.evolves_from_species ? (speciesData?.evolution_chain ? "middle/final" : "evolved") : "base";
+  const canEvolve = speciesData?.evolves_from_species || formCount > 1;
 
   if (!player.pokemonId || roomStatus === "waiting") return (
     <Card className={cn("p-3 sm:p-4 rounded-2xl border-border/50 bg-muted/50 animate-pulse flex items-center gap-3", compact && "p-3")}>
@@ -557,38 +607,58 @@ function PlayerArenaCard({ player, roomStatus, compact = false }: { player: any,
   if (compact) {
     return (
       <Card className="p-3 rounded-2xl border-border/50 bg-card shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="w-16 h-16 rounded-xl bg-muted/50 p-1 flex-shrink-0">
+        <div className="flex items-start gap-3">
+          <div className="w-20 h-20 rounded-xl bg-muted/50 p-1 flex-shrink-0">
             <img 
               src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${player.pokemonId}.png`} 
               className="w-full h-full object-contain" 
               alt=""
             />
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-black text-lg tracking-tighter uppercase italic truncate">{player.name}</h3>
+              <h3 className="font-black text-base tracking-tighter uppercase italic truncate">{player.name}</h3>
               <div className="flex items-center gap-1 shrink-0">
                 <Trophy className="w-3 h-3 text-yellow-500" />
                 <span className="text-xs font-black">{player.score || 0}</span>
               </div>
             </div>
             <p className="text-xs font-bold text-primary capitalize">{pokemon?.name}</p>
-            <div className="flex flex-wrap gap-1 mt-1">
-              <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4">
-                <MapPin className="w-2 h-2 mr-0.5" />{region}
-              </Badge>
+            
+            <div className="flex flex-wrap gap-1">
               {pokemon?.types.map((t: any) => (
-                <Badge key={t.type.name} variant="secondary" className="text-[9px] px-1.5 py-0 h-4 capitalize">
+                <Badge key={t.type.name} variant="secondary" className="text-[8px] px-1.5 py-0 h-4 capitalize">
                   {t.type.name}
                 </Badge>
               ))}
-              {(isLegendary || isMythical) && (
-                <Badge className="text-[9px] px-1.5 py-0 h-4 bg-yellow-500">
-                  <Star className="w-2 h-2 mr-0.5" />{isLegendary ? 'Leg' : 'Myth'}
-                </Badge>
-              )}
+              <Badge variant="outline" className="text-[8px] px-1.5 py-0 h-4 capitalize">
+                {color}
+              </Badge>
             </div>
+            
+            <div className="grid grid-cols-2 gap-1 text-[8px]">
+              <div className="bg-muted/50 px-1.5 py-0.5 rounded">
+                <span className="text-muted-foreground">Region:</span> <span className="font-bold">{region}</span>
+              </div>
+              <div className="bg-muted/50 px-1.5 py-0.5 rounded">
+                <span className="text-muted-foreground">Gen:</span> <span className="font-bold">{generation}</span>
+              </div>
+              <div className="bg-muted/50 px-1.5 py-0.5 rounded">
+                <span className="text-muted-foreground">Height:</span> <span className="font-bold">{(pokemonData?.height || 0) / 10}m</span>
+              </div>
+              <div className="bg-muted/50 px-1.5 py-0.5 rounded">
+                <span className="text-muted-foreground">Weight:</span> <span className="font-bold">{(pokemonData?.weight || 0) / 10}kg</span>
+              </div>
+              <div className="bg-muted/50 px-1.5 py-0.5 rounded col-span-2">
+                <span className="text-muted-foreground">Stats:</span> <span className="font-bold">{totalStats} total</span>
+              </div>
+            </div>
+            
+            {(isLegendary || isMythical) && (
+              <Badge className="text-[8px] px-1.5 py-0 h-4 bg-yellow-500">
+                <Star className="w-2 h-2 mr-0.5" />{isLegendary ? 'Legendary' : 'Mythical'}
+              </Badge>
+            )}
           </div>
         </div>
       </Card>
@@ -642,32 +712,72 @@ function PlayerArenaCard({ player, roomStatus, compact = false }: { player: any,
                 <Weight className="w-2.5 h-2.5 text-muted-foreground" />
                 <span className="font-bold">{(pokemon?.weight || 0) / 10}kg</span>
               </div>
-              <div className="bg-muted/30 px-2 py-1 rounded flex items-center gap-1">
-                <Info className="w-2.5 h-2.5 text-muted-foreground" />
-                <span className="font-bold">{formCount} form{formCount > 1 ? 's' : ''}</span>
+              <div className="bg-muted/30 px-2 py-1 rounded flex items-center gap-1 capitalize">
+                <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} />
+                <span className="font-bold">{color}</span>
               </div>
-              {(isLegendary || isMythical) && (
-                <div className="bg-yellow-500/20 px-2 py-1 rounded flex items-center gap-1">
-                  <Star className="w-2.5 h-2.5 text-yellow-500" />
-                  <span className="font-bold text-yellow-600">{isLegendary ? 'Legendary' : 'Mythical'}</span>
-                </div>
-              )}
+              <div className="bg-muted/30 px-2 py-1 rounded flex items-center gap-1 capitalize">
+                <MapPin className="w-2.5 h-2.5 text-muted-foreground" />
+                <span className="font-bold">{habitat}</span>
+              </div>
             </div>
 
-            {(hasMega || hasGmax) && (
-              <div className="flex gap-1">
-                {hasMega && (
-                  <Badge className="text-[9px] bg-purple-500 hover:bg-purple-600 px-2">
-                    <Zap className="w-2.5 h-2.5 mr-1" />Mega
+            <div className="space-y-1">
+              <p className="text-[9px] font-bold text-muted-foreground uppercase">Abilities:</p>
+              <div className="flex flex-wrap gap-1">
+                {abilities.slice(0, 3).map((ability: string) => (
+                  <Badge key={ability} variant="outline" className="text-[8px] px-1.5 py-0 h-4 capitalize">
+                    {ability.replace('-', ' ')}
                   </Badge>
-                )}
-                {hasGmax && (
-                  <Badge className="text-[9px] bg-pink-500 hover:bg-pink-600 px-2">
-                    <Sparkles className="w-2.5 h-2.5 mr-1" />G-Max
-                  </Badge>
-                )}
+                ))}
+              </div>
+            </div>
+
+            {eggGroups.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-[9px] font-bold text-muted-foreground uppercase">Egg Groups:</p>
+                <div className="flex flex-wrap gap-1">
+                  {eggGroups.map((group: string) => (
+                    <Badge key={group} variant="secondary" className="text-[8px] px-1.5 py-0 h-4 capitalize">
+                      {group.replace('-', ' ')}
+                    </Badge>
+                  ))}
+                </div>
               </div>
             )}
+
+            <div className="space-y-1">
+              <p className="text-[9px] font-bold text-muted-foreground uppercase">Base Stats ({totalStats} total):</p>
+              <div className="grid grid-cols-3 gap-1 text-[8px]">
+                {stats.slice(0, 6).map((stat: any) => (
+                  <div key={stat.stat.name} className="bg-muted/30 px-1.5 py-0.5 rounded flex justify-between">
+                    <span className="text-muted-foreground uppercase">{stat.stat.name.replace('special-', 'sp.').replace('attack', 'atk').replace('defense', 'def').slice(0, 6)}</span>
+                    <span className="font-bold">{stat.base_stat}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1">
+              {(isLegendary || isMythical) && (
+                <Badge className="text-[9px] bg-yellow-500 px-2">
+                  <Star className="w-2.5 h-2.5 mr-1" />{isLegendary ? 'Legendary' : 'Mythical'}
+                </Badge>
+              )}
+              {hasMega && (
+                <Badge className="text-[9px] bg-purple-500 px-2">
+                  <Zap className="w-2.5 h-2.5 mr-1" />Mega
+                </Badge>
+              )}
+              {hasGmax && (
+                <Badge className="text-[9px] bg-pink-500 px-2">
+                  <Sparkles className="w-2.5 h-2.5 mr-1" />G-Max
+                </Badge>
+              )}
+              <Badge variant="outline" className="text-[9px] px-2">
+                <Info className="w-2.5 h-2.5 mr-1" />{formCount} form{formCount > 1 ? 's' : ''}
+              </Badge>
+            </div>
           </div>
         </div>
       </div>

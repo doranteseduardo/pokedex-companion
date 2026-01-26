@@ -1,6 +1,6 @@
 import { users, favorites, teams, teamMembers, gameRooms, gamePlayers, gameMessages, leaderboardEntries, dailyChallenges, favoriteCategories, favoriteCategoryAssignments, searchHistory, pokemonNotes, userAchievements, friendships, activityFeed, tournamentEntries, type User, type InsertUser, type Favorite, type InsertFavorite, type Team, type InsertTeam, type TeamMember, type InsertTeamMember, type TeamWithMembers, type GameRoom, type InsertGameRoom, type GamePlayer, type InsertGamePlayer, type GameRoomWithPlayers, type GameMessage, type InsertGameMessage, type LeaderboardEntry, type InsertLeaderboardEntry, type DailyChallenge, type InsertDailyChallenge, type FavoriteCategory, type InsertFavoriteCategory, type FavoriteCategoryAssignment, type InsertFavoriteCategoryAssignment, type SearchHistoryEntry, type InsertSearchHistory, type PokemonNote, type InsertPokemonNote, type UserAchievement, type InsertUserAchievement, type Friendship, type InsertFriendship, type ActivityFeedEntry, type InsertActivityFeed, type TournamentEntry, type InsertTournamentEntry } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, lt, desc, sql } from "drizzle-orm";
+import { eq, and, lt, desc, sql, ilike, ne } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -11,6 +11,7 @@ export interface IStorage {
   // User operations
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  searchUsers(query: string, excludeUserId: number): Promise<Pick<User, 'id' | 'username' | 'profileImageUrl'>[]>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, user: Partial<InsertUser>): Promise<User>;
 
@@ -30,7 +31,8 @@ export interface IStorage {
   createRoom(room: InsertGameRoom): Promise<GameRoomWithPlayers>;
   getRoomByCode(code: string): Promise<GameRoomWithPlayers | undefined>;
   getRoomById(id: number): Promise<GameRoomWithPlayers | undefined>;
-  updateRoomStatus(id: number, status: string, targetPokemonId?: number, winnerId?: number): Promise<void>;
+  updateRoomStatus(id: number, status: string, targetPokemonId?: number, winnerId?: number, currentTurnPlayerId?: number): Promise<void>;
+  setRoomCurrentTurn(id: number, playerId: number): Promise<void>;
   addPlayer(player: InsertGamePlayer): Promise<GamePlayer>;
   updatePlayerPokemon(id: number, pokemonId: number): Promise<void>;
   updatePlayerScore(id: number, score: number): Promise<void>;
@@ -42,6 +44,7 @@ export interface IStorage {
   addMessage(message: InsertGameMessage): Promise<GameMessage>;
   updateMessageAnswer(id: number, answer: string): Promise<void>;
   getMessages(roomId: number): Promise<GameMessage[]>;
+  getMessageById(id: number): Promise<GameMessage | undefined>;
 
   // Leaderboards
   getLeaderboard(gameType: string, limit?: number): Promise<(LeaderboardEntry & { user?: User })[]>;
@@ -120,6 +123,20 @@ export class DatabaseStorage implements IStorage {
   async getUserByUsername(username: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.username, username));
     return user;
+  }
+
+  async searchUsers(query: string, excludeUserId: number): Promise<Pick<User, 'id' | 'username' | 'profileImageUrl'>[]> {
+    const results = await db.select({
+      id: users.id,
+      username: users.username,
+      profileImageUrl: users.profileImageUrl
+    }).from(users).where(
+      and(
+        ilike(users.username, `%${query}%`),
+        ne(users.id, excludeUserId)
+      )
+    ).limit(10);
+    return results;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
@@ -211,8 +228,12 @@ export class DatabaseStorage implements IStorage {
     return { ...room, players, messages };
   }
 
-  async updateRoomStatus(id: number, status: string, targetPokemonId?: number, winnerId?: number): Promise<void> {
-    await db.update(gameRooms).set({ status, targetPokemonId, winnerId }).where(eq(gameRooms.id, id));
+  async updateRoomStatus(id: number, status: string, targetPokemonId?: number, winnerId?: number, currentTurnPlayerId?: number): Promise<void> {
+    await db.update(gameRooms).set({ status, targetPokemonId, winnerId, currentTurnPlayerId }).where(eq(gameRooms.id, id));
+  }
+
+  async setRoomCurrentTurn(id: number, playerId: number): Promise<void> {
+    await db.update(gameRooms).set({ currentTurnPlayerId: playerId }).where(eq(gameRooms.id, id));
   }
 
   async addPlayer(insertPlayer: InsertGamePlayer): Promise<GamePlayer> {
@@ -257,6 +278,11 @@ export class DatabaseStorage implements IStorage {
 
   async getMessages(roomId: number): Promise<GameMessage[]> {
     return await db.select().from(gameMessages).where(eq(gameMessages.roomId, roomId));
+  }
+
+  async getMessageById(id: number): Promise<GameMessage | undefined> {
+    const [message] = await db.select().from(gameMessages).where(eq(gameMessages.id, id));
+    return message;
   }
 
   // Leaderboard methods

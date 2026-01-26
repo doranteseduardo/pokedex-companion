@@ -45,6 +45,7 @@ export const gameRooms = pgTable("game_rooms", {
   status: text("status").notNull().default("waiting"), // waiting, active, finished
   targetPokemonId: integer("target_pokemon_id"),
   winnerId: integer("winner_id"),
+  currentTurnPlayerId: integer("current_turn_player_id"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
