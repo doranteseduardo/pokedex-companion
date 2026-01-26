@@ -349,7 +349,7 @@ export function useDeleteTeam() {
 // Leaderboard hooks
 export function useLeaderboard(gameType: string) {
   return useQuery({
-    queryKey: ["/api", "leaderboard", gameType],
+    queryKey: [`/api/leaderboard/${gameType}`],
     enabled: !!gameType,
   });
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { Link } from "wouter";
 import { usePokemonDetail, usePokemonSpecies } from "@/hooks/use-pokemon";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -234,11 +235,32 @@ export default function GuessWho() {
           )}
         </div>
         {room.status === "finished" && winner && (
-          <div className="bg-yellow-500/10 border-2 border-yellow-500/50 p-3 sm:p-4 rounded-2xl sm:rounded-3xl flex items-center gap-3 sm:gap-4 w-full sm:w-auto justify-center">
-            <Trophy className="w-6 h-6 sm:w-8 sm:h-8 text-yellow-500" />
-            <div>
-              <p className="text-[10px] sm:text-xs font-black uppercase tracking-tighter text-yellow-600">Winner!</p>
-              <p className="text-lg sm:text-xl font-black italic uppercase">{winner.name}</p>
+          <div className="bg-yellow-500/10 border-2 border-yellow-500/50 p-3 sm:p-4 rounded-2xl sm:rounded-3xl flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto justify-center">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <Trophy className="w-6 h-6 sm:w-8 sm:h-8 text-yellow-500" />
+              <div>
+                <p className="text-[10px] sm:text-xs font-black uppercase tracking-tighter text-yellow-600">Winner!</p>
+                <p className="text-lg sm:text-xl font-black italic uppercase">{winner.name}</p>
+              </div>
+            </div>
+            <div className="flex gap-2 mt-2 sm:mt-0 sm:ml-4">
+              <Button 
+                onClick={() => setRoomCode("")}
+                variant="outline"
+                className="rounded-xl px-4 h-10 font-bold"
+                data-testid="button-new-game"
+              >
+                New Game
+              </Button>
+              <Link href="/">
+                <Button 
+                  variant="ghost"
+                  className="rounded-xl px-4 h-10 font-bold"
+                  data-testid="button-go-home"
+                >
+                  Home
+                </Button>
+              </Link>
             </div>
           </div>
         )}
