@@ -19,6 +19,11 @@ import Compare from "@/pages/Compare";
 import Leaderboard from "@/pages/Leaderboard";
 import Profile from "@/pages/Profile";
 import AuthPage from "@/pages/AuthPage";
+import Achievements from "@/pages/Achievements";
+import Friends from "@/pages/Friends";
+import Activity from "@/pages/Activity";
+import SharedTeam from "@/pages/SharedTeam";
+import PokeWordle from "@/pages/PokeWordle";
 import { Navigation } from "@/components/Navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -77,6 +82,17 @@ function Router() {
           <Route path="/leaderboard" component={Leaderboard} />
           <Route path="/profile">
             {!user ? <Redirect to="/auth" /> : <Profile />}
+          </Route>
+          <Route path="/achievements">
+            {!user ? <Redirect to="/auth" /> : <Achievements />}
+          </Route>
+          <Route path="/friends">
+            {!user ? <Redirect to="/auth" /> : <Friends />}
+          </Route>
+          <Route path="/activity" component={Activity} />
+          <Route path="/shared/:code" component={SharedTeam} />
+          <Route path="/minigames/wordle">
+            {!user ? <Redirect to="/auth" /> : <PokeWordle />}
           </Route>
           
           <Route component={NotFound} />

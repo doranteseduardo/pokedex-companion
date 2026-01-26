@@ -25,6 +25,8 @@ export const teams = pgTable("teams", {
   userId: integer("user_id").references(() => users.id),
   name: text("name").notNull(),
   description: text("description"),
+  shareCode: text("share_code"),
+  isPublic: integer("is_public").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -111,6 +113,39 @@ export const pokemonNotes = pgTable("pokemon_notes", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const userAchievements = pgTable("user_achievements", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  achievementKey: text("achievement_key").notNull(),
+  unlockedAt: timestamp("unlocked_at").defaultNow(),
+});
+
+export const friendships = pgTable("friendships", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  friendId: integer("friend_id").references(() => users.id),
+  status: text("status").notNull().default("pending"), // pending, accepted
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const activityFeed = pgTable("activity_feed", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  activityType: text("activity_type").notNull(), // favorite_added, team_created, achievement_unlocked, game_won
+  entityId: integer("entity_id"),
+  entityName: text("entity_name"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const tournamentEntries = pgTable("tournament_entries", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  tournamentDate: date("tournament_date").notNull(),
+  gameType: text("game_type").notNull(),
+  score: integer("score").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, updatedAt: true });
 export const insertFavoriteSchema = createInsertSchema(favorites).omit({ id: true });
 export const insertTeamSchema = createInsertSchema(teams).omit({ id: true, createdAt: true });
@@ -124,6 +159,10 @@ export const insertFavoriteCategorySchema = createInsertSchema(favoriteCategorie
 export const insertFavoriteCategoryAssignmentSchema = createInsertSchema(favoriteCategoryAssignments).omit({ id: true });
 export const insertSearchHistorySchema = createInsertSchema(searchHistory).omit({ id: true, createdAt: true });
 export const insertPokemonNoteSchema = createInsertSchema(pokemonNotes).omit({ id: true, updatedAt: true });
+export const insertUserAchievementSchema = createInsertSchema(userAchievements).omit({ id: true, unlockedAt: true });
+export const insertFriendshipSchema = createInsertSchema(friendships).omit({ id: true, createdAt: true });
+export const insertActivityFeedSchema = createInsertSchema(activityFeed).omit({ id: true, createdAt: true });
+export const insertTournamentEntrySchema = createInsertSchema(tournamentEntries).omit({ id: true, createdAt: true });
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -152,6 +191,14 @@ export type SearchHistoryEntry = typeof searchHistory.$inferSelect;
 export type InsertSearchHistory = z.infer<typeof insertSearchHistorySchema>;
 export type PokemonNote = typeof pokemonNotes.$inferSelect;
 export type InsertPokemonNote = z.infer<typeof insertPokemonNoteSchema>;
+export type UserAchievement = typeof userAchievements.$inferSelect;
+export type InsertUserAchievement = z.infer<typeof insertUserAchievementSchema>;
+export type Friendship = typeof friendships.$inferSelect;
+export type InsertFriendship = z.infer<typeof insertFriendshipSchema>;
+export type ActivityFeedEntry = typeof activityFeed.$inferSelect;
+export type InsertActivityFeed = z.infer<typeof insertActivityFeedSchema>;
+export type TournamentEntry = typeof tournamentEntries.$inferSelect;
+export type InsertTournamentEntry = z.infer<typeof insertTournamentEntrySchema>;
 
 export type TeamWithMembers = Team & { members: TeamMember[] };
 export type GameRoomWithPlayers = GameRoom & { players: GamePlayer[]; messages: GameMessage[] };

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User, Scale, Zap, Swords, Dna, Trophy, Menu, X } from "lucide-react";
+import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User, Scale, Zap, Swords, Dna, Trophy, Menu, X, Award, UserPlus, Activity, Sparkles } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +31,9 @@ export function Navigation() {
     { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
     { href: "/favorites", label: "Favorites", icon: Heart },
     { href: "/teams", label: "Teams", icon: Users },
+    { href: "/achievements", label: "Badges", icon: Award },
+    { href: "/friends", label: "Friends", icon: UserPlus },
+    { href: "/activity", label: "Activity", icon: Activity },
   ];
 
   const gameItems = [
@@ -40,6 +43,7 @@ export function Navigation() {
     { href: "/minigames/type-quiz", label: "Type Quiz", icon: Zap },
     { href: "/minigames/stat-showdown", label: "Stat Showdown", icon: Swords },
     { href: "/minigames/evolution-game", label: "Evolution Chain", icon: Dna },
+    { href: "/minigames/wordle", label: "PokéWordle", icon: Sparkles },
   ];
 
   const isGameActive = location.startsWith("/minigames");

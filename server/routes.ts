@@ -333,5 +333,153 @@ export async function registerRoutes(
     res.json(notes);
   });
 
+  // Achievement Routes
+  app.get("/api/achievements", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json([]);
+    const achievements = await storage.getUserAchievements(req.user.id);
+    res.json(achievements);
+  });
+
+  app.post("/api/achievements", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const { achievementKey } = req.body;
+    const hasIt = await storage.hasAchievement(req.user.id, achievementKey);
+    if (hasIt) return res.json({ alreadyUnlocked: true });
+    const achievement = await storage.unlockAchievement({
+      userId: req.user.id,
+      achievementKey
+    });
+    // Add to activity feed
+    await storage.addActivity({
+      userId: req.user.id,
+      activityType: "achievement_unlocked",
+      entityName: achievementKey
+    });
+    res.status(201).json(achievement);
+  });
+
+  // Friend Routes
+  app.get("/api/friends", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json([]);
+    const friends = await storage.getFriendships(req.user.id);
+    res.json(friends);
+  });
+
+  app.get("/api/friends/pending", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json([]);
+    const requests = await storage.getPendingFriendRequests(req.user.id);
+    res.json(requests);
+  });
+
+  app.post("/api/friends", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const friendship = await storage.createFriendship({
+      userId: req.user.id,
+      friendId: req.body.friendId,
+      status: "pending"
+    });
+    res.status(201).json(friendship);
+  });
+
+  app.post("/api/friends/:id/accept", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.acceptFriendship(Number(req.params.id));
+    res.json({ success: true });
+  });
+
+  app.delete("/api/friends/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.deleteFriendship(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // User search (for adding friends)
+  app.get("/api/users/search", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json([]);
+    const query = (req.query.q as string)?.toLowerCase();
+    if (!query) return res.json([]);
+    const user = await storage.getUserByUsername(query);
+    if (user && user.id !== req.user.id) {
+      res.json([{ id: user.id, username: user.username, profileImageUrl: user.profileImageUrl }]);
+    } else {
+      res.json([]);
+    }
+  });
+
+  // Activity Feed Routes
+  app.get("/api/activity", async (req, res) => {
+    const feed = await storage.getActivityFeed(30);
+    res.json(feed);
+  });
+
+  app.get("/api/activity/me", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json([]);
+    const feed = await storage.getUserActivityFeed(req.user.id, 20);
+    res.json(feed);
+  });
+
+  // Tournament Routes
+  app.get("/api/tournament/:gameType", async (req, res) => {
+    const today = new Date().toISOString().split('T')[0];
+    const entries = await storage.getTournamentEntries(today, req.params.gameType);
+    res.json(entries);
+  });
+
+  app.post("/api/tournament", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const today = new Date().toISOString().split('T')[0];
+    const existing = await storage.getUserTournamentEntry(req.user.id, today, req.body.gameType);
+    if (existing) {
+      if (req.body.score > existing.score) {
+        // Update if new score is higher - just add a new entry for simplicity
+        const entry = await storage.addTournamentEntry({
+          userId: req.user.id,
+          tournamentDate: today,
+          gameType: req.body.gameType,
+          score: req.body.score
+        });
+        return res.status(201).json(entry);
+      }
+      return res.json(existing);
+    }
+    const entry = await storage.addTournamentEntry({
+      userId: req.user.id,
+      tournamentDate: today,
+      gameType: req.body.gameType,
+      score: req.body.score
+    });
+    res.status(201).json(entry);
+  });
+
+  // Team Sharing Routes
+  app.post("/api/teams/:id/share", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const team = await storage.getTeam(Number(req.params.id));
+    if (!team || team.userId !== req.user.id) {
+      return res.status(404).json({ message: "Team not found" });
+    }
+    const shareCode = Math.random().toString(36).substring(2, 10).toUpperCase();
+    await storage.updateTeamShareCode(team.id, shareCode, 1);
+    // Add to activity feed
+    await storage.addActivity({
+      userId: req.user.id,
+      activityType: "team_created",
+      entityId: team.id,
+      entityName: team.name
+    });
+    res.json({ shareCode });
+  });
+
+  app.get("/api/teams/shared/:code", async (req, res) => {
+    const team = await storage.getTeamByShareCode(req.params.code);
+    if (!team) return res.status(404).json({ message: "Team not found" });
+    res.json(team);
+  });
+
+  app.get("/api/teams/public", async (req, res) => {
+    const teams = await storage.getPublicTeams(20);
+    res.json(teams);
+  });
+
   return httpServer;
 }

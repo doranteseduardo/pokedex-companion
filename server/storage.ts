@@ -1,4 +1,4 @@
-import { users, favorites, teams, teamMembers, gameRooms, gamePlayers, gameMessages, leaderboardEntries, dailyChallenges, favoriteCategories, favoriteCategoryAssignments, searchHistory, pokemonNotes, type User, type InsertUser, type Favorite, type InsertFavorite, type Team, type InsertTeam, type TeamMember, type InsertTeamMember, type TeamWithMembers, type GameRoom, type InsertGameRoom, type GamePlayer, type InsertGamePlayer, type GameRoomWithPlayers, type GameMessage, type InsertGameMessage, type LeaderboardEntry, type InsertLeaderboardEntry, type DailyChallenge, type InsertDailyChallenge, type FavoriteCategory, type InsertFavoriteCategory, type FavoriteCategoryAssignment, type InsertFavoriteCategoryAssignment, type SearchHistoryEntry, type InsertSearchHistory, type PokemonNote, type InsertPokemonNote } from "@shared/schema";
+import { users, favorites, teams, teamMembers, gameRooms, gamePlayers, gameMessages, leaderboardEntries, dailyChallenges, favoriteCategories, favoriteCategoryAssignments, searchHistory, pokemonNotes, userAchievements, friendships, activityFeed, tournamentEntries, type User, type InsertUser, type Favorite, type InsertFavorite, type Team, type InsertTeam, type TeamMember, type InsertTeamMember, type TeamWithMembers, type GameRoom, type InsertGameRoom, type GamePlayer, type InsertGamePlayer, type GameRoomWithPlayers, type GameMessage, type InsertGameMessage, type LeaderboardEntry, type InsertLeaderboardEntry, type DailyChallenge, type InsertDailyChallenge, type FavoriteCategory, type InsertFavoriteCategory, type FavoriteCategoryAssignment, type InsertFavoriteCategoryAssignment, type SearchHistoryEntry, type InsertSearchHistory, type PokemonNote, type InsertPokemonNote, type UserAchievement, type InsertUserAchievement, type Friendship, type InsertFriendship, type ActivityFeedEntry, type InsertActivityFeed, type TournamentEntry, type InsertTournamentEntry } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, lt, desc, sql } from "drizzle-orm";
 import session from "express-session";
@@ -71,6 +71,33 @@ export interface IStorage {
   savePokemonNote(note: InsertPokemonNote): Promise<PokemonNote>;
   deletePokemonNote(userId: number, pokemonId: number): Promise<void>;
   getUserNotes(userId: number): Promise<PokemonNote[]>;
+
+  // Achievements
+  getUserAchievements(userId: number): Promise<UserAchievement[]>;
+  hasAchievement(userId: number, achievementKey: string): Promise<boolean>;
+  unlockAchievement(achievement: InsertUserAchievement): Promise<UserAchievement>;
+
+  // Friendships
+  getFriendships(userId: number): Promise<(Friendship & { friend?: User })[]>;
+  getPendingFriendRequests(userId: number): Promise<(Friendship & { user?: User })[]>;
+  createFriendship(friendship: InsertFriendship): Promise<Friendship>;
+  acceptFriendship(id: number): Promise<void>;
+  deleteFriendship(id: number): Promise<void>;
+
+  // Activity Feed
+  getActivityFeed(limit?: number): Promise<(ActivityFeedEntry & { user?: User })[]>;
+  getUserActivityFeed(userId: number, limit?: number): Promise<ActivityFeedEntry[]>;
+  addActivity(activity: InsertActivityFeed): Promise<ActivityFeedEntry>;
+
+  // Tournaments
+  getTournamentEntries(date: string, gameType: string): Promise<(TournamentEntry & { user?: User })[]>;
+  addTournamentEntry(entry: InsertTournamentEntry): Promise<TournamentEntry>;
+  getUserTournamentEntry(userId: number, date: string, gameType: string): Promise<TournamentEntry | undefined>;
+
+  // Teams with sharing
+  getTeamByShareCode(shareCode: string): Promise<TeamWithMembers | undefined>;
+  updateTeamShareCode(teamId: number, shareCode: string, isPublic: number): Promise<void>;
+  getPublicTeams(limit?: number): Promise<TeamWithMembers[]>;
 
   sessionStore: session.Store;
 }
@@ -360,6 +387,138 @@ export class DatabaseStorage implements IStorage {
 
   async getUserNotes(userId: number): Promise<PokemonNote[]> {
     return await db.select().from(pokemonNotes).where(eq(pokemonNotes.userId, userId));
+  }
+
+  // Achievement methods
+  async getUserAchievements(userId: number): Promise<UserAchievement[]> {
+    return await db.select().from(userAchievements)
+      .where(eq(userAchievements.userId, userId))
+      .orderBy(desc(userAchievements.unlockedAt));
+  }
+
+  async hasAchievement(userId: number, achievementKey: string): Promise<boolean> {
+    const [existing] = await db.select().from(userAchievements)
+      .where(and(eq(userAchievements.userId, userId), eq(userAchievements.achievementKey, achievementKey)));
+    return !!existing;
+  }
+
+  async unlockAchievement(achievement: InsertUserAchievement): Promise<UserAchievement> {
+    const [newAchievement] = await db.insert(userAchievements).values(achievement).returning();
+    return newAchievement;
+  }
+
+  // Friendship methods
+  async getFriendships(userId: number): Promise<(Friendship & { friend?: User })[]> {
+    const friendshipList = await db.select().from(friendships)
+      .where(and(eq(friendships.userId, userId), eq(friendships.status, "accepted")));
+    const results: (Friendship & { friend?: User })[] = [];
+    for (const f of friendshipList) {
+      const friend = f.friendId ? await this.getUser(f.friendId) : undefined;
+      results.push({ ...f, friend });
+    }
+    return results;
+  }
+
+  async getPendingFriendRequests(userId: number): Promise<(Friendship & { user?: User })[]> {
+    const requests = await db.select().from(friendships)
+      .where(and(eq(friendships.friendId, userId), eq(friendships.status, "pending")));
+    const results: (Friendship & { user?: User })[] = [];
+    for (const r of requests) {
+      const user = r.userId ? await this.getUser(r.userId) : undefined;
+      results.push({ ...r, user });
+    }
+    return results;
+  }
+
+  async createFriendship(friendship: InsertFriendship): Promise<Friendship> {
+    const [newFriendship] = await db.insert(friendships).values(friendship).returning();
+    return newFriendship;
+  }
+
+  async acceptFriendship(id: number): Promise<void> {
+    await db.update(friendships).set({ status: "accepted" }).where(eq(friendships.id, id));
+  }
+
+  async deleteFriendship(id: number): Promise<void> {
+    await db.delete(friendships).where(eq(friendships.id, id));
+  }
+
+  // Activity Feed methods
+  async getActivityFeed(limit: number = 20): Promise<(ActivityFeedEntry & { user?: User })[]> {
+    const activities = await db.select().from(activityFeed)
+      .orderBy(desc(activityFeed.createdAt))
+      .limit(limit);
+    const results: (ActivityFeedEntry & { user?: User })[] = [];
+    for (const a of activities) {
+      const user = a.userId ? await this.getUser(a.userId) : undefined;
+      results.push({ ...a, user });
+    }
+    return results;
+  }
+
+  async getUserActivityFeed(userId: number, limit: number = 20): Promise<ActivityFeedEntry[]> {
+    return await db.select().from(activityFeed)
+      .where(eq(activityFeed.userId, userId))
+      .orderBy(desc(activityFeed.createdAt))
+      .limit(limit);
+  }
+
+  async addActivity(activity: InsertActivityFeed): Promise<ActivityFeedEntry> {
+    const [newActivity] = await db.insert(activityFeed).values(activity).returning();
+    return newActivity;
+  }
+
+  // Tournament methods
+  async getTournamentEntries(date: string, gameType: string): Promise<(TournamentEntry & { user?: User })[]> {
+    const entries = await db.select().from(tournamentEntries)
+      .where(and(eq(tournamentEntries.tournamentDate, date), eq(tournamentEntries.gameType, gameType)))
+      .orderBy(desc(tournamentEntries.score));
+    const results: (TournamentEntry & { user?: User })[] = [];
+    for (const e of entries) {
+      const user = e.userId ? await this.getUser(e.userId) : undefined;
+      results.push({ ...e, user });
+    }
+    return results;
+  }
+
+  async addTournamentEntry(entry: InsertTournamentEntry): Promise<TournamentEntry> {
+    const [newEntry] = await db.insert(tournamentEntries).values(entry).returning();
+    return newEntry;
+  }
+
+  async getUserTournamentEntry(userId: number, date: string, gameType: string): Promise<TournamentEntry | undefined> {
+    const [entry] = await db.select().from(tournamentEntries)
+      .where(and(
+        eq(tournamentEntries.userId, userId),
+        eq(tournamentEntries.tournamentDate, date),
+        eq(tournamentEntries.gameType, gameType)
+      ));
+    return entry;
+  }
+
+  // Team sharing methods
+  async getTeamByShareCode(shareCode: string): Promise<TeamWithMembers | undefined> {
+    const [team] = await db.select().from(teams).where(eq(teams.shareCode, shareCode));
+    if (!team) return undefined;
+    const members = await db.select().from(teamMembers).where(eq(teamMembers.teamId, team.id));
+    return { ...team, members };
+  }
+
+  async updateTeamShareCode(teamId: number, shareCode: string, isPublic: number): Promise<void> {
+    await db.update(teams).set({ shareCode, isPublic }).where(eq(teams.id, teamId));
+  }
+
+  async getPublicTeams(limit: number = 20): Promise<TeamWithMembers[]> {
+    const publicTeams = await db.select().from(teams)
+      .where(eq(teams.isPublic, 1))
+      .orderBy(desc(teams.createdAt))
+      .limit(limit);
+    const results: TeamWithMembers[] = [];
+    for (const team of publicTeams) {
+      const members = await db.select().from(teamMembers).where(eq(teamMembers.teamId, team.id));
+      results.push({ ...team, members });
+    }
+    return results;
   }
 }
 
