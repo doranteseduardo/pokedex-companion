@@ -121,12 +121,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    // Case-insensitive lookup to prevent duplicate usernames like "Ernesto" vs "ernesto"
+    const [user] = await db.select().from(users).where(ilike(users.username, username));
     return user;
   }
 
   async searchUsers(query: string, excludeUserId: number): Promise<Pick<User, 'id' | 'username' | 'profileImageUrl'>[]> {
-    const results = await db.select({
+    const results = await db.selectDistinct({
       id: users.id,
       username: users.username,
       profileImageUrl: users.profileImageUrl
