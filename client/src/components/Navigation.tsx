@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User, Scale, Zap, Swords, Dna, Trophy, Menu, X, Award, UserPlus, Activity, Sparkles } from "lucide-react";
+import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User, Scale, Zap, Swords, Dna, Trophy, Menu, X, Award, UserPlus, Activity, Sparkles, Timer } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,6 +41,7 @@ export function Navigation() {
     { href: "/minigames/memory", label: "Memory", icon: Brain },
     { href: "/minigames/guess-who", label: "Guess Who?", icon: Joystick },
     { href: "/minigames/type-quiz", label: "Type Quiz", icon: Zap },
+    { href: "/minigames/type-quiz?mode=speedrun", label: "Type Speed Run", icon: Timer },
     { href: "/minigames/stat-showdown", label: "Stat Showdown", icon: Swords },
     { href: "/minigames/evolution-game", label: "Evolution Chain", icon: Dna },
     { href: "/minigames/wordle", label: "PokéWordle", icon: Sparkles },

@@ -1,13 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { usePokemonList, usePokemonDetail, useSubmitScore } from "@/hooks/use-pokemon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TypeBadge } from "@/components/TypeBadge";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, X, Trophy, RotateCcw, Zap } from "lucide-react";
+import { Check, X, Trophy, RotateCcw, Zap, Timer, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { playSound } from "@/lib/sounds";
+import { Progress } from "@/components/ui/progress";
+import { useSearch } from "wouter";
 
 const ALL_TYPES = [
   "normal", "fire", "water", "electric", "grass", "ice",
@@ -16,6 +18,10 @@ const ALL_TYPES = [
 ];
 
 export default function TypeQuiz() {
+  const search = useSearch();
+  const isSpeedRun = search.includes("mode=speedrun");
+  const GAME_TIME = 60;
+  
   const { data: allPokemon } = usePokemonList("Kanto");
   const [currentPokemonId, setCurrentPokemonId] = useState<number | null>(null);
   const { data: pokemon, isLoading } = usePokemonDetail(currentPokemonId || 0);
@@ -25,7 +31,28 @@ export default function TypeQuiz() {
   const [streak, setStreak] = useState(0);
   const [round, setRound] = useState(1);
   const [gameOver, setGameOver] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(GAME_TIME);
+  const [speedRunActive, setSpeedRunActive] = useState(false);
   const { mutate: submitScore } = useSubmitScore();
+
+  useEffect(() => {
+    if (isSpeedRun && speedRunActive && timeLeft > 0 && !gameOver) {
+      const timer = setInterval(() => {
+        setTimeLeft((t) => {
+          if (t <= 1) {
+            clearInterval(timer);
+            playSound("win");
+            submitScore({ gameType: "type-quiz-speedrun", score });
+            setGameOver(true);
+            return 0;
+          }
+          if (t <= 10) playSound("countdown");
+          return t - 1;
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [isSpeedRun, speedRunActive, timeLeft, gameOver, score]);
 
   const getRandomPokemon = () => {
     if (!allPokemon || allPokemon.length === 0) return;
@@ -68,7 +95,7 @@ export default function TypeQuiz() {
     
     setShowResult(true);
     
-    if (round >= 10) {
+    if (!isSpeedRun && round >= 10) {
       const finalScore = isCorrect ? score + 10 + streak * 2 : score;
       submitScore({ gameType: "type-quiz", score: finalScore });
       playSound("win");
@@ -86,8 +113,44 @@ export default function TypeQuiz() {
     setStreak(0);
     setRound(1);
     setGameOver(false);
+    setTimeLeft(GAME_TIME);
+    setSpeedRunActive(true);
     getRandomPokemon();
   };
+
+  const startSpeedRun = () => {
+    setSpeedRunActive(true);
+    setTimeLeft(GAME_TIME);
+    getRandomPokemon();
+  };
+
+  if (isSpeedRun && !speedRunActive && !gameOver) {
+    return (
+      <div className="mobile-container flex flex-col items-center justify-center min-h-[60vh] gap-8">
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className="text-center space-y-4"
+        >
+          <div className="relative">
+            <Timer className="w-24 h-24 mx-auto text-primary" />
+            <Flame className="w-8 h-8 absolute -top-2 -right-2 text-orange-500" />
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-black uppercase italic">Speed Run Mode</h1>
+          <p className="text-xl text-muted-foreground">Answer as many as you can in 60 seconds!</p>
+        </motion.div>
+        <Button
+          size="lg"
+          className="rounded-2xl h-14 px-8 gap-2 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600"
+          onClick={startSpeedRun}
+          data-testid="button-start-speedrun"
+        >
+          <Flame className="w-5 h-5" />
+          Start Speed Run
+        </Button>
+      </div>
+    );
+  }
 
   if (gameOver) {
     return (
@@ -100,6 +163,9 @@ export default function TypeQuiz() {
           <Trophy className="w-24 h-24 mx-auto text-yellow-500" />
           <h1 className="text-3xl sm:text-5xl font-black">Game Over!</h1>
           <p className="text-2xl text-muted-foreground">Final Score: <span className="text-primary font-bold">{score}</span></p>
+          {isSpeedRun && (
+            <p className="text-lg text-muted-foreground">You answered {round} questions!</p>
+          )}
         </motion.div>
         <Button
           size="lg"
@@ -118,13 +184,28 @@ export default function TypeQuiz() {
     <div className="mobile-container space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tighter">Type Quiz</h1>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tighter">
+            {isSpeedRun ? "Speed Run" : "Type Quiz"}
+          </h1>
           <p className="text-sm sm:text-base text-muted-foreground">Guess the Pokémon's type(s)!</p>
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-4">
-          <Badge variant="secondary" className="text-sm sm:text-lg px-3 sm:px-4 py-1 sm:py-2">
-            Round {round}/10
-          </Badge>
+          {isSpeedRun ? (
+            <Badge 
+              variant={timeLeft <= 10 ? "destructive" : "secondary"} 
+              className={cn(
+                "text-sm sm:text-lg px-3 sm:px-4 py-1 sm:py-2",
+                timeLeft <= 10 && "animate-pulse"
+              )}
+            >
+              <Timer className="w-4 h-4 mr-1" />
+              {timeLeft}s
+            </Badge>
+          ) : (
+            <Badge variant="secondary" className="text-sm sm:text-lg px-3 sm:px-4 py-1 sm:py-2">
+              Round {round}/10
+            </Badge>
+          )}
           <Badge variant="default" className="text-sm sm:text-lg px-3 sm:px-4 py-1 sm:py-2">
             Score: {score}
           </Badge>
@@ -136,6 +217,10 @@ export default function TypeQuiz() {
           )}
         </div>
       </div>
+
+      {isSpeedRun && (
+        <Progress value={(timeLeft / GAME_TIME) * 100} className="h-2" />
+      )}
 
       <Card className="rounded-[2.5rem] overflow-hidden">
         <CardContent className="p-8">
@@ -207,10 +292,10 @@ export default function TypeQuiz() {
                     <Button
                       size="lg"
                       className="rounded-2xl h-14 px-8"
-                      onClick={round >= 10 ? () => setGameOver(true) : nextRound}
+                      onClick={isSpeedRun ? nextRound : (round >= 10 ? () => setGameOver(true) : nextRound)}
                       data-testid="button-next-round"
                     >
-                      {round >= 10 ? "See Results" : "Next Pokémon"}
+                      {isSpeedRun ? "Next!" : (round >= 10 ? "See Results" : "Next Pokémon")}
                     </Button>
                   </motion.div>
                 ) : (
