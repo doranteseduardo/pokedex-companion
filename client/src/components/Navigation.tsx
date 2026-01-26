@@ -129,7 +129,13 @@ export function Navigation() {
                     </DropdownMenuItem>
                   </Link>
                   <Link href="/api/logout">
-                    <DropdownMenuItem className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive transition-colors">
+                    <DropdownMenuItem 
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive transition-colors"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        logout();
+                      }}
+                    >
                       <LogOut className="w-4 h-4" />
                       Logout
                     </DropdownMenuItem>

@@ -13,9 +13,26 @@ import WhosThatPokemon from "@/pages/WhosThatPokemon";
 import PokeMemory from "@/pages/PokeMemory";
 import GuessWho from "@/pages/GuessWho";
 import Profile from "@/pages/Profile";
+import AuthPage from "@/pages/AuthPage";
 import { Navigation } from "@/components/Navigation";
+import { useAuth } from "@/hooks/use-auth";
+import { Loader2 } from "lucide-react";
 
 function Router() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthPage />;
+  }
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Navigation />

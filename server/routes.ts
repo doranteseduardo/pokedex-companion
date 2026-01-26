@@ -3,23 +3,22 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { setupAuth } from "./auth";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   await setupAuth(app);
-  registerAuthRoutes(app);
   
-  app.get(api.favorites.list.path, async (req: any, res) => {
-    const favorites = await storage.getFavorites(req.user?.claims?.sub);
+  app.get(api.favorites.list.path, async (req, res) => {
+    const favorites = await storage.getFavorites(req.user?.id);
     res.json(favorites);
   });
 
   // Teams routes
-  app.get(api.teams.list.path, async (req: any, res) => {
-    const teams = await storage.getTeams(req.user?.claims?.sub);
+  app.get(api.teams.list.path, async (req, res) => {
+    const teams = await storage.getTeams(req.user?.id);
     res.json(teams);
   });
 
@@ -31,10 +30,10 @@ export async function registerRoutes(
     res.json(team);
   });
 
-  app.post(api.teams.create.path, async (req: any, res) => {
+  app.post(api.teams.create.path, async (req, res) => {
     try {
       const input = api.teams.create.input.parse(req.body);
-      const team = await storage.createTeam({ ...input.team, userId: req.user?.claims?.sub }, input.members);
+      const team = await storage.createTeam({ ...input.team, userId: req.user?.id }, input.members);
       res.status(201).json(team);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -52,10 +51,10 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
-  app.post(api.favorites.create.path, async (req: any, res) => {
+  app.post(api.favorites.create.path, async (req, res) => {
     try {
       const input = api.favorites.create.input.parse(req.body);
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       // Check if already exists to prevent duplicates
       const existing = await storage.getFavoriteByPokemonId(input.pokemonId, userId);
       if (existing) {
@@ -73,6 +72,12 @@ export async function registerRoutes(
       }
       throw err;
     }
+  });
+
+  app.patch("/api/user", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = await storage.updateUser(req.user.id, req.body);
+    res.json(user);
   });
 
   app.delete(api.favorites.delete.path, async (req, res) => {

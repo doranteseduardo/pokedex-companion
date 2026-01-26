@@ -2,11 +2,19 @@ import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export * from "./models/auth";
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  profileImageUrl: text("profile_image_url"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 
 export const favorites = pgTable("favorites", {
   id: serial("id").primaryKey(),
-  userId: text("user_id"),
+  userId: integer("user_id").references(() => users.id),
   pokemonId: integer("pokemon_id").notNull(),
   name: text("name").notNull(),
   sprite: text("sprite").notNull(),
@@ -14,7 +22,7 @@ export const favorites = pgTable("favorites", {
 
 export const teams = pgTable("teams", {
   id: serial("id").primaryKey(),
-  userId: text("user_id"),
+  userId: integer("user_id").references(() => users.id),
   name: text("name").notNull(),
   description: text("description"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -57,6 +65,7 @@ export const gamePlayers = pgTable("game_players", {
   score: integer("score").notNull().default(0),
 });
 
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, updatedAt: true });
 export const insertFavoriteSchema = createInsertSchema(favorites).omit({ id: true });
 export const insertTeamSchema = createInsertSchema(teams).omit({ id: true, createdAt: true });
 export const insertTeamMemberSchema = createInsertSchema(teamMembers).omit({ id: true });
@@ -64,6 +73,8 @@ export const insertGameRoomSchema = createInsertSchema(gameRooms).omit({ id: tru
 export const insertGamePlayerSchema = createInsertSchema(gamePlayers).omit({ id: true });
 export const insertGameMessageSchema = createInsertSchema(gameMessages).omit({ id: true, createdAt: true });
 
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Favorite = typeof favorites.$inferSelect;
 export type InsertFavorite = z.infer<typeof insertFavoriteSchema>;
 export type Team = typeof teams.$inferSelect;
