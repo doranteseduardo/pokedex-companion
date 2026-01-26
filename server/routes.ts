@@ -149,6 +149,42 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
+  app.post("/api/game/rooms/:id/guess", async (req, res) => {
+    const roomId = Number(req.params.id);
+    const { playerId, guess } = req.body;
+    
+    if (!playerId || !guess) {
+      return res.status(400).json({ message: "Player ID and guess are required" });
+    }
+    
+    const room = await storage.getRoomById(roomId);
+    if (!room) return res.status(404).json({ message: "Room not found" });
+    if (room.status !== "active") return res.status(400).json({ message: "Game is not active" });
+    
+    const player = room.players.find(p => p.id === playerId);
+    if (!player || !player.pokemonId) {
+      return res.status(400).json({ message: "Player not found or no Pokemon assigned" });
+    }
+    
+    if (player.eliminated === 1) {
+      return res.status(400).json({ message: "You have already been eliminated" });
+    }
+    
+    const pokemonRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${player.pokemonId}`);
+    const pokemonData = await pokemonRes.json();
+    const actualName = pokemonData.name.toLowerCase();
+    const isCorrect = guess.toLowerCase().trim() === actualName;
+    
+    if (isCorrect) {
+      await storage.updatePlayerScore(playerId, player.score + 10);
+      await storage.updateRoomStatus(roomId, "finished", undefined, playerId);
+    } else {
+      await storage.eliminatePlayer(playerId);
+    }
+    
+    res.json({ correct: isCorrect, actualPokemon: actualName, eliminated: !isCorrect });
+  });
+
   // Ephemeral cleanup every minute
   setInterval(() => storage.cleanupOldRooms(), 60000);
 

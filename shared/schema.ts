@@ -63,6 +63,7 @@ export const gamePlayers = pgTable("game_players", {
   pokemonId: integer("pokemon_id"),
   isHost: integer("is_host").notNull().default(0), // 0 or 1
   score: integer("score").notNull().default(0),
+  eliminated: integer("eliminated").notNull().default(0), // 0 = active, 1 = eliminated
 });
 
 export const leaderboardEntries = pgTable("leaderboard_entries", {

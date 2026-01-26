@@ -34,6 +34,7 @@ export interface IStorage {
   addPlayer(player: InsertGamePlayer): Promise<GamePlayer>;
   updatePlayerPokemon(id: number, pokemonId: number): Promise<void>;
   updatePlayerScore(id: number, score: number): Promise<void>;
+  eliminatePlayer(id: number): Promise<void>;
   deleteRoom(id: number): Promise<void>;
   cleanupOldRooms(): Promise<void>;
 
@@ -198,6 +199,10 @@ export class DatabaseStorage implements IStorage {
 
   async updatePlayerScore(id: number, score: number): Promise<void> {
     await db.update(gamePlayers).set({ score }).where(eq(gamePlayers.id, id));
+  }
+
+  async eliminatePlayer(id: number): Promise<void> {
+    await db.update(gamePlayers).set({ eliminated: 1 }).where(eq(gamePlayers.id, id));
   }
 
   async deleteRoom(id: number): Promise<void> {
