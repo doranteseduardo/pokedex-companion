@@ -9,9 +9,10 @@ import { Loader2, Users, HelpCircle, Ruler, Weight, Shield, Swords, Send, Trophy
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function GuessWho() {
-  const [playerName, setPlayerName] = useState("");
+  const { user } = useAuth();
   const [roomCode, setRoomCode] = useState("");
   const [room, setRoom] = useState<any>(null);
   const [myPlayerId, setMyPlayerId] = useState<number | null>(null);
@@ -38,8 +39,9 @@ export default function GuessWho() {
     }
   }, [room?.messages]);
 
+  const playerName = user?.firstName || user?.username || 'Player';
+
   const handleCreateRoom = async () => {
-    if (!playerName) return toast({ title: "Name required", variant: "destructive" });
     setIsJoining(true);
     try {
       const res = await fetch("/api/game/rooms", {
@@ -56,7 +58,7 @@ export default function GuessWho() {
   };
 
   const handleJoinRoom = async () => {
-    if (!playerName || !roomCode) return toast({ title: "Name and code required", variant: "destructive" });
+    if (!roomCode) return toast({ title: "Room code required", variant: "destructive" });
     setIsJoining(true);
     try {
       const res = await fetch(`/api/game/rooms/join/${roomCode}`, {
@@ -118,13 +120,33 @@ export default function GuessWho() {
             <p className="text-sm text-muted-foreground">The ultimate Pokemon social game</p>
           </div>
           <div className="space-y-4">
-            <Input placeholder="Your Name" value={playerName} onChange={e => setPlayerName(e.target.value)} className="rounded-xl h-12" />
-            <div className="grid grid-cols-2 gap-4">
-              <Button onClick={handleCreateRoom} disabled={isJoining} className="rounded-xl h-12">Create Room</Button>
-              <div className="space-y-2">
-                <Input placeholder="Code" value={roomCode} onChange={e => setRoomCode(e.target.value.toUpperCase())} className="rounded-xl h-12 text-center font-bold tracking-widest" />
-                <Button onClick={handleJoinRoom} variant="outline" disabled={isJoining} className="w-full rounded-xl h-12">Join Room</Button>
+            <div className="bg-muted/50 rounded-xl p-3 text-center">
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">Playing as</p>
+              <p className="font-bold text-lg">{playerName}</p>
+            </div>
+            <Button onClick={handleCreateRoom} disabled={isJoining} className="w-full rounded-xl h-12" data-testid="button-create-room">
+              {isJoining ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Create New Room
+            </Button>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
               </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">or join existing</span>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Input 
+                placeholder="Room Code" 
+                value={roomCode} 
+                onChange={e => setRoomCode(e.target.value.toUpperCase())} 
+                className="rounded-xl h-12 text-center font-bold tracking-widest flex-1"
+                data-testid="input-room-code"
+              />
+              <Button onClick={handleJoinRoom} variant="outline" disabled={isJoining || !roomCode} className="rounded-xl h-12 px-6" data-testid="button-join-room">
+                Join
+              </Button>
             </div>
           </div>
         </Card>
