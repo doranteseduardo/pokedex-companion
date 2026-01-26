@@ -3,14 +3,14 @@ import { favorites, teams, teamMembers, gameRooms, gamePlayers, gameMessages, ty
 import { eq, and, lt } from "drizzle-orm";
 
 export interface IStorage {
-  getFavorites(): Promise<Favorite[]>;
-  addFavorite(favorite: InsertFavorite): Promise<Favorite>;
+  getFavorites(userId?: string): Promise<Favorite[]>;
+  addFavorite(favorite: InsertFavorite & { userId?: string }): Promise<Favorite>;
   removeFavorite(id: number): Promise<void>;
-  getFavoriteByPokemonId(pokemonId: number): Promise<Favorite | undefined>;
+  getFavoriteByPokemonId(pokemonId: number, userId?: string): Promise<Favorite | undefined>;
 
-  getTeams(): Promise<TeamWithMembers[]>;
+  getTeams(userId?: string): Promise<TeamWithMembers[]>;
   getTeam(id: number): Promise<TeamWithMembers | undefined>;
-  createTeam(team: InsertTeam, members: Omit<InsertTeamMember, "teamId">[]): Promise<TeamWithMembers>;
+  createTeam(team: InsertTeam & { userId?: string }, members: Omit<InsertTeamMember, "teamId">[]): Promise<TeamWithMembers>;
   deleteTeam(id: number): Promise<void>;
 
   createRoom(room: InsertGameRoom): Promise<GameRoomWithPlayers>;
@@ -29,11 +29,14 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  async getFavorites(): Promise<Favorite[]> {
+  async getFavorites(userId?: string): Promise<Favorite[]> {
+    if (userId) {
+      return await db.select().from(favorites).where(eq(favorites.userId, userId));
+    }
     return await db.select().from(favorites);
   }
 
-  async addFavorite(insertFavorite: InsertFavorite): Promise<Favorite> {
+  async addFavorite(insertFavorite: InsertFavorite & { userId?: string }): Promise<Favorite> {
     const [favorite] = await db.insert(favorites).values(insertFavorite).returning();
     return favorite;
   }
@@ -42,16 +45,19 @@ export class DatabaseStorage implements IStorage {
     await db.delete(favorites).where(eq(favorites.id, id));
   }
 
-  async getFavoriteByPokemonId(pokemonId: number): Promise<Favorite | undefined> {
-    const [favorite] = await db
-      .select()
-      .from(favorites)
-      .where(eq(favorites.pokemonId, pokemonId));
+  async getFavoriteByPokemonId(pokemonId: number, userId?: string): Promise<Favorite | undefined> {
+    const query = db.select().from(favorites).where(eq(favorites.pokemonId, pokemonId));
+    if (userId) {
+      const [favorite] = await query.where(eq(favorites.userId, userId));
+      return favorite;
+    }
+    const [favorite] = await query;
     return favorite;
   }
 
-  async getTeams(): Promise<TeamWithMembers[]> {
-    const allTeams = await db.select().from(teams);
+  async getTeams(userId?: string): Promise<TeamWithMembers[]> {
+    const query = db.select().from(teams);
+    const allTeams = userId ? await query.where(eq(teams.userId, userId)) : await query;
     const results: TeamWithMembers[] = [];
     for (const team of allTeams) {
       const members = await db.select().from(teamMembers).where(eq(teamMembers.teamId, team.id));
@@ -67,7 +73,7 @@ export class DatabaseStorage implements IStorage {
     return { ...team, members };
   }
 
-  async createTeam(insertTeam: InsertTeam, members: Omit<InsertTeamMember, "teamId">[]): Promise<TeamWithMembers> {
+  async createTeam(insertTeam: InsertTeam & { userId?: string }, members: Omit<InsertTeamMember, "teamId">[]): Promise<TeamWithMembers> {
     const [newTeam] = await db.insert(teams).values(insertTeam).returning();
     const teamId = newTeam.id;
     const insertedMembers: TeamMember[] = [];

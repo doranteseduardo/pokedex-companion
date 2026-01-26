@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick } from "lucide-react";
+import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,9 +8,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function Navigation() {
   const [location] = useLocation();
+  const { user, isAuthenticated } = useAuth();
 
   const mainItems = [
     { href: "/", label: "Pokedex", icon: LayoutGrid },
@@ -100,6 +103,41 @@ export function Navigation() {
                 })}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {isAuthenticated ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                    <Avatar className="h-10 w-10 border-2 border-primary/20">
+                      <AvatarImage src={(user as any)?.profileImageUrl} alt={(user as any)?.firstName || 'User'} />
+                      <AvatarFallback className="bg-primary/10 text-primary font-black uppercase">
+                        {((user as any)?.firstName?.[0] || (user as any)?.email?.[0] || 'U')}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl border-white/20 shadow-xl backdrop-blur-xl bg-white/90">
+                  <div className="px-2 py-3 mb-2 bg-primary/5 rounded-xl">
+                    <p className="text-xs font-black uppercase tracking-widest text-primary/60">Logged in as</p>
+                    <p className="font-bold text-sm truncate">{(user as any)?.firstName} {(user as any)?.lastName}</p>
+                    <p className="text-[10px] text-muted-foreground truncate">{(user as any)?.email}</p>
+                  </div>
+                  <Link href="/api/logout">
+                    <DropdownMenuItem className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive transition-colors">
+                      <LogOut className="w-4 h-4" />
+                      Logout
+                    </DropdownMenuItem>
+                  </Link>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Link href="/api/login">
+                <Button className="rounded-full px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-lg shadow-primary/20">
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Sign In
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
       </div>

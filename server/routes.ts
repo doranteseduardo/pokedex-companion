@@ -3,20 +3,23 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  await setupAuth(app);
+  registerAuthRoutes(app);
   
   app.get(api.favorites.list.path, async (req, res) => {
-    const favorites = await storage.getFavorites();
+    const favorites = await storage.getFavorites(req.user?.claims?.sub);
     res.json(favorites);
   });
 
   // Teams routes
   app.get(api.teams.list.path, async (req, res) => {
-    const teams = await storage.getTeams();
+    const teams = await storage.getTeams(req.user?.claims?.sub);
     res.json(teams);
   });
 
@@ -31,7 +34,7 @@ export async function registerRoutes(
   app.post(api.teams.create.path, async (req, res) => {
     try {
       const input = api.teams.create.input.parse(req.body);
-      const team = await storage.createTeam(input.team, input.members);
+      const team = await storage.createTeam({ ...input.team, userId: req.user?.claims?.sub }, input.members);
       res.status(201).json(team);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -52,13 +55,14 @@ export async function registerRoutes(
   app.post(api.favorites.create.path, async (req, res) => {
     try {
       const input = api.favorites.create.input.parse(req.body);
+      const userId = req.user?.claims?.sub;
       // Check if already exists to prevent duplicates
-      const existing = await storage.getFavoriteByPokemonId(input.pokemonId);
+      const existing = await storage.getFavoriteByPokemonId(input.pokemonId, userId);
       if (existing) {
         return res.status(200).json(existing);
       }
       
-      const favorite = await storage.addFavorite(input);
+      const favorite = await storage.addFavorite({ ...input, userId });
       res.status(201).json(favorite);
     } catch (err) {
       if (err instanceof z.ZodError) {

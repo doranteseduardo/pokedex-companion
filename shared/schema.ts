@@ -2,8 +2,11 @@ import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export * from "./models/auth";
+
 export const favorites = pgTable("favorites", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),
   pokemonId: integer("pokemon_id").notNull(),
   name: text("name").notNull(),
   sprite: text("sprite").notNull(),
@@ -11,6 +14,7 @@ export const favorites = pgTable("favorites", {
 
 export const teams = pgTable("teams", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),
   name: text("name").notNull(),
   description: text("description"),
   createdAt: timestamp("created_at").defaultNow(),
