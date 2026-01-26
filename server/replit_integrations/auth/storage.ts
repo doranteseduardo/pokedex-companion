@@ -29,6 +29,18 @@ class AuthStorage implements IAuthStorage {
       .returning();
     return user;
   }
+
+  async updateUser(id: string, userData: Partial<UpsertUser>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        ...userData,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
 }
 
 export const authStorage = new AuthStorage();

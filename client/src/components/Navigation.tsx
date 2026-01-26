@@ -122,6 +122,12 @@ export function Navigation() {
                     <p className="font-bold text-sm truncate">{(user as any)?.firstName} {(user as any)?.lastName}</p>
                     <p className="text-[10px] text-muted-foreground truncate">{(user as any)?.email}</p>
                   </div>
+                  <Link href="/profile">
+                    <DropdownMenuItem className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer hover:bg-slate-100 transition-colors">
+                      <User className="w-4 h-4" />
+                      Edit Profile
+                    </DropdownMenuItem>
+                  </Link>
                   <Link href="/api/logout">
                     <DropdownMenuItem className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive transition-colors">
                       <LogOut className="w-4 h-4" />
