@@ -57,7 +57,7 @@ export class DatabaseStorage implements IStorage {
 
   async getTeams(userId?: string): Promise<TeamWithMembers[]> {
     const query = db.select().from(teams);
-    const allTeams = userId ? await query.where(eq(teams.userId, userId)) : await query;
+    const allTeams = userId ? await db.select().from(teams).where(eq(teams.userId, userId)) : await db.select().from(teams);
     const results: TeamWithMembers[] = [];
     for (const team of allTeams) {
       const members = await db.select().from(teamMembers).where(eq(teamMembers.teamId, team.id));
