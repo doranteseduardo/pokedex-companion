@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User } from "lucide-react";
+import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User, Scale, Zap, Swords, Dna, Trophy } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Navigation() {
   const [location] = useLocation();
@@ -17,6 +18,8 @@ export function Navigation() {
 
   const mainItems = [
     { href: "/", label: "Pokedex", icon: LayoutGrid },
+    { href: "/compare", label: "Compare", icon: Scale },
+    { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
     { href: "/favorites", label: "Favorites", icon: Heart },
     { href: "/teams", label: "Teams", icon: Users },
   ];
@@ -25,12 +28,15 @@ export function Navigation() {
     { href: "/minigames/whos-that-pokemon", label: "Who's That?", icon: HelpCircle },
     { href: "/minigames/memory", label: "Memory", icon: Brain },
     { href: "/minigames/guess-who", label: "Guess Who?", icon: Joystick },
+    { href: "/minigames/type-quiz", label: "Type Quiz", icon: Zap },
+    { href: "/minigames/stat-showdown", label: "Stat Showdown", icon: Swords },
+    { href: "/minigames/evolution-game", label: "Evolution Chain", icon: Dna },
   ];
 
   const isGameActive = location.startsWith("/minigames");
 
   return (
-    <nav className="sticky top-0 z-50 w-full backdrop-blur-xl bg-white/70 border-b border-white/20 supports-[backdrop-filter]:bg-white/60">
+    <nav className="sticky top-0 z-50 w-full backdrop-blur-xl bg-background/70 dark:bg-background/80 border-b border-border/50 supports-[backdrop-filter]:bg-background/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-20 items-center">
           <Link href="/" className="flex items-center gap-3 group">
@@ -55,7 +61,7 @@ export function Navigation() {
                         "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200",
                         isActive
                           ? "bg-foreground text-background hover:bg-foreground/90 shadow-md scale-105"
-                          : "text-muted-foreground hover:bg-slate-100 hover:text-foreground"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       )}
                     >
                       <Icon className={cn("w-4 h-4", isActive && "fill-current")} />
@@ -74,14 +80,14 @@ export function Navigation() {
                     "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200",
                     isGameActive
                       ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md scale-105"
-                      : "text-muted-foreground hover:bg-slate-100 hover:text-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
                   <Joystick className="w-4 h-4" />
                   <span>Games</span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 p-2 rounded-2xl border-white/20 shadow-xl backdrop-blur-xl bg-white/90">
+              <DropdownMenuContent align="end" className="w-48 p-2 rounded-2xl border-border/50 shadow-xl backdrop-blur-xl bg-card/95">
                 {gameItems.map((item) => {
                   const isActive = location === item.href;
                   const Icon = item.icon;
@@ -92,7 +98,7 @@ export function Navigation() {
                           "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors",
                           isActive
                             ? "bg-primary/10 text-primary"
-                            : "text-muted-foreground hover:bg-slate-100 hover:text-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
                         )}
                       >
                         <Icon className="w-4 h-4" />
@@ -103,6 +109,8 @@ export function Navigation() {
                 })}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <ThemeToggle />
 
             {isAuthenticated ? (
               <DropdownMenu>
@@ -116,7 +124,7 @@ export function Navigation() {
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl border-white/20 shadow-xl backdrop-blur-xl bg-white/90">
+                <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl border-border/50 shadow-xl backdrop-blur-xl bg-card/95">
                   <div className="px-2 py-3 mb-2 bg-primary/5 rounded-xl">
                     <p className="text-xs font-black uppercase tracking-widest text-primary/60">Logged in as</p>
                     <p className="font-bold text-sm truncate">{(user as any)?.firstName} {(user as any)?.lastName}</p>

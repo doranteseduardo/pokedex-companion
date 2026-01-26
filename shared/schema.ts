@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -65,6 +65,51 @@ export const gamePlayers = pgTable("game_players", {
   score: integer("score").notNull().default(0),
 });
 
+export const leaderboardEntries = pgTable("leaderboard_entries", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  gameType: text("game_type").notNull(), // whos-that-pokemon, memory, guess-who, type-quiz, stat-showdown, evolution-game
+  score: integer("score").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const dailyChallenges = pgTable("daily_challenges", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  challengeType: text("challenge_type").notNull(),
+  challengeDate: date("challenge_date").notNull(),
+  completed: integer("completed").notNull().default(0), // 0 or 1
+  score: integer("score"),
+});
+
+export const favoriteCategories = pgTable("favorite_categories", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  name: text("name").notNull(),
+  color: text("color").notNull().default("#ef4444"),
+});
+
+export const favoriteCategoryAssignments = pgTable("favorite_category_assignments", {
+  id: serial("id").primaryKey(),
+  favoriteId: integer("favorite_id").references(() => favorites.id),
+  categoryId: integer("category_id").references(() => favoriteCategories.id),
+});
+
+export const searchHistory = pgTable("search_history", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  query: text("query").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const pokemonNotes = pgTable("pokemon_notes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  pokemonId: integer("pokemon_id").notNull(),
+  note: text("note").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, updatedAt: true });
 export const insertFavoriteSchema = createInsertSchema(favorites).omit({ id: true });
 export const insertTeamSchema = createInsertSchema(teams).omit({ id: true, createdAt: true });
@@ -72,6 +117,12 @@ export const insertTeamMemberSchema = createInsertSchema(teamMembers).omit({ id:
 export const insertGameRoomSchema = createInsertSchema(gameRooms).omit({ id: true, createdAt: true });
 export const insertGamePlayerSchema = createInsertSchema(gamePlayers).omit({ id: true });
 export const insertGameMessageSchema = createInsertSchema(gameMessages).omit({ id: true, createdAt: true });
+export const insertLeaderboardEntrySchema = createInsertSchema(leaderboardEntries).omit({ id: true, createdAt: true });
+export const insertDailyChallengeSchema = createInsertSchema(dailyChallenges).omit({ id: true });
+export const insertFavoriteCategorySchema = createInsertSchema(favoriteCategories).omit({ id: true });
+export const insertFavoriteCategoryAssignmentSchema = createInsertSchema(favoriteCategoryAssignments).omit({ id: true });
+export const insertSearchHistorySchema = createInsertSchema(searchHistory).omit({ id: true, createdAt: true });
+export const insertPokemonNoteSchema = createInsertSchema(pokemonNotes).omit({ id: true, updatedAt: true });
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -87,6 +138,19 @@ export type GamePlayer = typeof gamePlayers.$inferSelect;
 export type InsertGamePlayer = z.infer<typeof insertGamePlayerSchema>;
 export type GameMessage = typeof gameMessages.$inferSelect;
 export type InsertGameMessage = z.infer<typeof insertGameMessageSchema>;
+
+export type LeaderboardEntry = typeof leaderboardEntries.$inferSelect;
+export type InsertLeaderboardEntry = z.infer<typeof insertLeaderboardEntrySchema>;
+export type DailyChallenge = typeof dailyChallenges.$inferSelect;
+export type InsertDailyChallenge = z.infer<typeof insertDailyChallengeSchema>;
+export type FavoriteCategory = typeof favoriteCategories.$inferSelect;
+export type InsertFavoriteCategory = z.infer<typeof insertFavoriteCategorySchema>;
+export type FavoriteCategoryAssignment = typeof favoriteCategoryAssignments.$inferSelect;
+export type InsertFavoriteCategoryAssignment = z.infer<typeof insertFavoriteCategoryAssignmentSchema>;
+export type SearchHistoryEntry = typeof searchHistory.$inferSelect;
+export type InsertSearchHistory = z.infer<typeof insertSearchHistorySchema>;
+export type PokemonNote = typeof pokemonNotes.$inferSelect;
+export type InsertPokemonNote = z.infer<typeof insertPokemonNoteSchema>;
 
 export type TeamWithMembers = Team & { members: TeamMember[] };
 export type GameRoomWithPlayers = GameRoom & { players: GamePlayer[]; messages: GameMessage[] };

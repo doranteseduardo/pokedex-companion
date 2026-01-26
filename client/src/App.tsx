@@ -12,6 +12,11 @@ import PokemonDetail from "@/pages/PokemonDetail";
 import WhosThatPokemon from "@/pages/WhosThatPokemon";
 import PokeMemory from "@/pages/PokeMemory";
 import GuessWho from "@/pages/GuessWho";
+import TypeQuiz from "@/pages/TypeQuiz";
+import StatShowdown from "@/pages/StatShowdown";
+import EvolutionGame from "@/pages/EvolutionGame";
+import Compare from "@/pages/Compare";
+import Leaderboard from "@/pages/Leaderboard";
 import Profile from "@/pages/Profile";
 import AuthPage from "@/pages/AuthPage";
 import { Navigation } from "@/components/Navigation";
@@ -59,6 +64,17 @@ function Router() {
           <Route path="/minigames/guess-who">
             {!user ? <Redirect to="/auth" /> : <GuessWho />}
           </Route>
+          <Route path="/minigames/type-quiz">
+            {!user ? <Redirect to="/auth" /> : <TypeQuiz />}
+          </Route>
+          <Route path="/minigames/stat-showdown">
+            {!user ? <Redirect to="/auth" /> : <StatShowdown />}
+          </Route>
+          <Route path="/minigames/evolution-game">
+            {!user ? <Redirect to="/auth" /> : <EvolutionGame />}
+          </Route>
+          <Route path="/compare" component={Compare} />
+          <Route path="/leaderboard" component={Leaderboard} />
           <Route path="/profile">
             {!user ? <Redirect to="/auth" /> : <Profile />}
           </Route>

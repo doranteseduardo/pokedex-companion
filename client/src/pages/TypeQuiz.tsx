@@ -1,0 +1,236 @@
+import { useState, useEffect } from "react";
+import { usePokemonList, usePokemonDetail, useSubmitScore } from "@/hooks/use-pokemon";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { TypeBadge } from "@/components/TypeBadge";
+import { motion, AnimatePresence } from "framer-motion";
+import { Check, X, Trophy, RotateCcw, Zap } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const ALL_TYPES = [
+  "normal", "fire", "water", "electric", "grass", "ice",
+  "fighting", "poison", "ground", "flying", "psychic", "bug",
+  "rock", "ghost", "dragon", "dark", "steel", "fairy"
+];
+
+export default function TypeQuiz() {
+  const { data: allPokemon } = usePokemonList("Kanto");
+  const [currentPokemonId, setCurrentPokemonId] = useState<number | null>(null);
+  const { data: pokemon, isLoading } = usePokemonDetail(currentPokemonId || 0);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
+  const [showResult, setShowResult] = useState(false);
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [round, setRound] = useState(1);
+  const [gameOver, setGameOver] = useState(false);
+  const { mutate: submitScore } = useSubmitScore();
+
+  const getRandomPokemon = () => {
+    if (!allPokemon || allPokemon.length === 0) return;
+    const random = allPokemon[Math.floor(Math.random() * allPokemon.length)];
+    setCurrentPokemonId(random.id);
+    setSelectedTypes([]);
+    setShowResult(false);
+  };
+
+  useEffect(() => {
+    if (allPokemon && !currentPokemonId) {
+      getRandomPokemon();
+    }
+  }, [allPokemon]);
+
+  const toggleType = (type: string) => {
+    if (showResult) return;
+    if (selectedTypes.includes(type)) {
+      setSelectedTypes(selectedTypes.filter(t => t !== type));
+    } else if (selectedTypes.length < 2) {
+      setSelectedTypes([...selectedTypes, type]);
+    }
+  };
+
+  const checkAnswer = () => {
+    if (!pokemon) return;
+    const correctTypes = pokemon.types.map(t => t.type.name);
+    const isCorrect = 
+      selectedTypes.length === correctTypes.length &&
+      selectedTypes.every(t => correctTypes.includes(t));
+    
+    if (isCorrect) {
+      setScore(score + 10 + streak * 2);
+      setStreak(streak + 1);
+    } else {
+      setStreak(0);
+    }
+    
+    setShowResult(true);
+    
+    if (round >= 10) {
+      const finalScore = isCorrect ? score + 10 + streak * 2 : score;
+      submitScore({ gameType: "type-quiz", score: finalScore });
+      setTimeout(() => setGameOver(true), 1500);
+    }
+  };
+
+  const nextRound = () => {
+    setRound(round + 1);
+    getRandomPokemon();
+  };
+
+  const restartGame = () => {
+    setScore(0);
+    setStreak(0);
+    setRound(1);
+    setGameOver(false);
+    getRandomPokemon();
+  };
+
+  if (gameOver) {
+    return (
+      <div className="mobile-container flex flex-col items-center justify-center min-h-[60vh] gap-8">
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className="text-center space-y-4"
+        >
+          <Trophy className="w-24 h-24 mx-auto text-yellow-500" />
+          <h1 className="text-5xl font-black">Game Over!</h1>
+          <p className="text-2xl text-muted-foreground">Final Score: <span className="text-primary font-bold">{score}</span></p>
+        </motion.div>
+        <Button
+          size="lg"
+          className="rounded-2xl h-14 px-8 gap-2"
+          onClick={restartGame}
+          data-testid="button-restart-type-quiz"
+        >
+          <RotateCcw className="w-5 h-5" />
+          Play Again
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mobile-container space-y-8">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-black tracking-tighter">Type Quiz</h1>
+          <p className="text-muted-foreground">Guess the Pokémon's type(s)!</p>
+        </div>
+        <div className="flex gap-4">
+          <Badge variant="secondary" className="text-lg px-4 py-2">
+            Round {round}/10
+          </Badge>
+          <Badge variant="default" className="text-lg px-4 py-2">
+            Score: {score}
+          </Badge>
+          {streak > 1 && (
+            <Badge variant="outline" className="text-lg px-4 py-2 text-yellow-500 border-yellow-500">
+              <Zap className="w-4 h-4 mr-1" />
+              {streak}x Streak
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      <Card className="rounded-[2.5rem] overflow-hidden">
+        <CardContent className="p-8">
+          <div className="flex flex-col lg:flex-row gap-8 items-center">
+            <div className="flex-1 flex justify-center">
+              {isLoading || !pokemon ? (
+                <div className="w-64 h-64 bg-muted animate-pulse rounded-3xl" />
+              ) : (
+                <motion.div
+                  key={pokemon.id}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="relative"
+                >
+                  <img
+                    src={pokemon.sprites.other["official-artwork"].front_default}
+                    alt={pokemon.name}
+                    className={cn(
+                      "w-64 h-64 object-contain drop-shadow-xl",
+                      !showResult && "filter grayscale"
+                    )}
+                  />
+                  <h2 className="text-3xl font-black capitalize text-center mt-4">{pokemon.name}</h2>
+                  {showResult && (
+                    <div className="flex justify-center gap-2 mt-2">
+                      {pokemon.types.map(t => <TypeBadge key={t.type.name} type={t.type.name} />)}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </div>
+
+            <div className="flex-1 space-y-6">
+              <p className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                Select {pokemon?.types.length === 1 ? "1 type" : "1-2 types"}:
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {ALL_TYPES.map(type => {
+                  const isSelected = selectedTypes.includes(type);
+                  const isCorrect = showResult && pokemon?.types.some(t => t.type.name === type);
+                  const isWrong = showResult && isSelected && !isCorrect;
+                  
+                  return (
+                    <Button
+                      key={type}
+                      variant={isSelected ? "default" : "outline"}
+                      className={cn(
+                        "capitalize rounded-xl h-10 transition-all",
+                        isCorrect && "bg-green-500 hover:bg-green-500 text-white",
+                        isWrong && "bg-destructive hover:bg-destructive text-white"
+                      )}
+                      onClick={() => toggleType(type)}
+                      disabled={showResult}
+                      data-testid={`button-type-${type}`}
+                    >
+                      {type}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              <AnimatePresence>
+                {showResult ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex justify-center"
+                  >
+                    <Button
+                      size="lg"
+                      className="rounded-2xl h-14 px-8"
+                      onClick={round >= 10 ? () => setGameOver(true) : nextRound}
+                      data-testid="button-next-round"
+                    >
+                      {round >= 10 ? "See Results" : "Next Pokémon"}
+                    </Button>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="flex justify-center"
+                  >
+                    <Button
+                      size="lg"
+                      className="rounded-2xl h-14 px-8"
+                      onClick={checkAnswer}
+                      disabled={selectedTypes.length === 0}
+                      data-testid="button-check-answer"
+                    >
+                      Check Answer
+                    </Button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

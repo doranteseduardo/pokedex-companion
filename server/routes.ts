@@ -152,5 +152,150 @@ export async function registerRoutes(
   // Ephemeral cleanup every minute
   setInterval(() => storage.cleanupOldRooms(), 60000);
 
+  // Leaderboard Routes
+  app.get("/api/leaderboard/:gameType", async (req, res) => {
+    const leaderboard = await storage.getLeaderboard(req.params.gameType, 20);
+    res.json(leaderboard);
+  });
+
+  app.post("/api/leaderboard", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const entry = await storage.addLeaderboardEntry({
+      userId: req.user.id,
+      gameType: req.body.gameType,
+      score: req.body.score
+    });
+    res.status(201).json(entry);
+  });
+
+  app.get("/api/leaderboard/:gameType/my-best", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json({ score: null });
+    const score = await storage.getUserBestScore(req.user.id, req.params.gameType);
+    res.json({ score });
+  });
+
+  // Daily Challenge Routes
+  app.get("/api/daily-challenge", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const today = new Date().toISOString().split('T')[0];
+    let challenge = await storage.getDailyChallenge(req.user.id, today);
+    if (!challenge) {
+      const types = ['type-quiz', 'stat-showdown', 'evolution-game', 'whos-that-pokemon'];
+      const randomType = types[Math.floor(Math.random() * types.length)];
+      challenge = await storage.createDailyChallenge({
+        userId: req.user.id,
+        challengeType: randomType,
+        challengeDate: today,
+        completed: 0,
+        score: null
+      });
+    }
+    res.json(challenge);
+  });
+
+  app.post("/api/daily-challenge/:id/complete", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.completeDailyChallenge(Number(req.params.id), req.body.score);
+    res.json({ success: true });
+  });
+
+  // Favorite Categories Routes
+  app.get("/api/favorite-categories", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const categories = await storage.getFavoriteCategories(req.user.id);
+    res.json(categories);
+  });
+
+  app.post("/api/favorite-categories", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const category = await storage.createFavoriteCategory({
+      userId: req.user.id,
+      name: req.body.name,
+      color: req.body.color || '#ef4444'
+    });
+    res.status(201).json(category);
+  });
+
+  app.delete("/api/favorite-categories/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.deleteFavoriteCategory(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  app.post("/api/favorite-categories/:categoryId/favorites/:favoriteId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const assignment = await storage.assignFavoriteToCategory(
+      Number(req.params.favoriteId),
+      Number(req.params.categoryId)
+    );
+    res.status(201).json(assignment);
+  });
+
+  app.delete("/api/favorite-categories/:categoryId/favorites/:favoriteId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.removeFavoriteFromCategory(
+      Number(req.params.favoriteId),
+      Number(req.params.categoryId)
+    );
+    res.status(204).send();
+  });
+
+  app.get("/api/favorite-categories/:id/favorites", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const favorites = await storage.getFavoritesInCategory(Number(req.params.id));
+    res.json(favorites);
+  });
+
+  // Search History Routes
+  app.get("/api/search-history", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json([]);
+    const history = await storage.getSearchHistory(req.user.id, 20);
+    res.json(history);
+  });
+
+  app.post("/api/search-history", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(201).json({ id: 0 });
+    const entry = await storage.addSearchHistory({
+      userId: req.user.id,
+      query: req.body.query
+    });
+    res.status(201).json(entry);
+  });
+
+  app.delete("/api/search-history", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.clearSearchHistory(req.user.id);
+    res.status(204).send();
+  });
+
+  // Pokemon Notes Routes
+  app.get("/api/pokemon-notes/:pokemonId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json(null);
+    const note = await storage.getPokemonNote(req.user.id, Number(req.params.pokemonId));
+    res.json(note || null);
+  });
+
+  app.post("/api/pokemon-notes", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const note = await storage.savePokemonNote({
+      userId: req.user.id,
+      pokemonId: req.body.pokemonId,
+      note: req.body.note
+    });
+    res.status(201).json(note);
+  });
+
+  app.delete("/api/pokemon-notes/:pokemonId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.deletePokemonNote(req.user.id, Number(req.params.pokemonId));
+    res.status(204).send();
+  });
+
+  app.get("/api/pokemon-notes", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json([]);
+    const notes = await storage.getUserNotes(req.user.id);
+    res.json(notes);
+  });
+
   return httpServer;
 }

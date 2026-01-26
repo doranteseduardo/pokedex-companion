@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { type Favorite, type TeamWithMembers } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 const POKEAPI_BASE = "https://pokeapi.co/api/v2";
 
@@ -341,6 +342,152 @@ export function useDeleteTeam() {
         title: "Success",
         description: "Team deleted successfully!",
       });
+    },
+  });
+}
+
+// Leaderboard hooks
+export function useLeaderboard(gameType: string) {
+  return useQuery({
+    queryKey: ["/api", "leaderboard", gameType],
+    enabled: !!gameType,
+  });
+}
+
+export function useSubmitScore() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ gameType, score }: { gameType: string; score: number }) => {
+      const res = await apiRequest("POST", "/api/leaderboard", { gameType, score });
+      return res.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api", "leaderboard", variables.gameType] });
+    },
+  });
+}
+
+// Daily Challenge hooks
+export function useDailyChallenge() {
+  return useQuery({
+    queryKey: ["/api/daily-challenge"],
+  });
+}
+
+export function useCompleteDailyChallenge() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ id, score }: { id: number; score: number }) => {
+      const res = await apiRequest("POST", `/api/daily-challenge/${id}/complete`, { score });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/daily-challenge"] });
+    },
+  });
+}
+
+// Favorite Categories hooks
+export function useFavoriteCategories() {
+  return useQuery({
+    queryKey: ["/api/favorite-categories"],
+  });
+}
+
+export function useCreateFavoriteCategory() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ name, color }: { name: string; color?: string }) => {
+      const res = await apiRequest("POST", "/api/favorite-categories", { name, color });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/favorite-categories"] });
+    },
+  });
+}
+
+export function useDeleteFavoriteCategory() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/favorite-categories/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/favorite-categories"] });
+    },
+  });
+}
+
+// Search History hooks
+export function useSearchHistory() {
+  return useQuery({
+    queryKey: ["/api/search-history"],
+  });
+}
+
+export function useAddSearchHistory() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (query: string) => {
+      const res = await apiRequest("POST", "/api/search-history", { query });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/search-history"] });
+    },
+  });
+}
+
+export function useClearSearchHistory() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async () => {
+      await apiRequest("DELETE", "/api/search-history");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/search-history"] });
+    },
+  });
+}
+
+// Pokemon Notes hooks
+export function usePokemonNote(pokemonId: number) {
+  return useQuery({
+    queryKey: ["/api", "pokemon-notes", pokemonId],
+    enabled: !!pokemonId,
+  });
+}
+
+export function useSavePokemonNote() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ pokemonId, note }: { pokemonId: number; note: string }) => {
+      const res = await apiRequest("POST", "/api/pokemon-notes", { pokemonId, note });
+      return res.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api", "pokemon-notes", variables.pokemonId] });
+    },
+  });
+}
+
+export function useDeletePokemonNote() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (pokemonId: number) => {
+      await apiRequest("DELETE", `/api/pokemon-notes/${pokemonId}`);
+    },
+    onSuccess: (_, pokemonId) => {
+      queryClient.invalidateQueries({ queryKey: ["/api", "pokemon-notes", pokemonId] });
     },
   });
 }

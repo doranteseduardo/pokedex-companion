@@ -2,7 +2,18 @@
 
 ## Overview
 
-A full-stack Pokémon encyclopedia and team builder application. Users can browse Pokémon from the PokeAPI, save favorites, and create custom teams of up to 6 Pokémon. The app features a modern React frontend with a Pokédex-inspired red theme and an Express.js backend with PostgreSQL for persistent storage.
+A full-stack Pokémon encyclopedia and team builder application with minigames and social features. Users can browse Pokémon from the PokeAPI, save favorites, and create custom teams of up to 6 Pokémon. The app features a modern React frontend with a Pokédex-inspired red theme, dark mode support, and an Express.js backend with PostgreSQL for persistent storage.
+
+## Recent Changes (January 2026)
+- Added dark mode toggle with theme persistence
+- Implemented type matchup calculator component
+- Created Pokémon comparison tool (2-3 Pokémon side-by-side)
+- Built Type Quiz, Stat Showdown, and Evolution Chain minigames
+- Added leaderboard system for all minigames
+- Implemented daily challenges with automatic tracking
+- Added search history feature on home page
+- Created personal notes feature for Pokémon detail pages
+- Added team synergy analysis with type coverage visualization
 
 ## User Preferences
 
@@ -28,7 +39,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Data Layer
 - **Database**: PostgreSQL with Drizzle ORM
-- **Schema Location**: shared/schema.ts defines tables for favorites, teams, and team_members
+- **Schema Location**: shared/schema.ts defines tables for favorites, teams, team_members, leaderboard_entries, daily_challenges, search_history, and pokemon_notes
 - **Migrations**: Drizzle Kit manages schema migrations (output to /migrations)
 - **Storage Pattern**: DatabaseStorage class implements IStorage interface for all database operations
 

@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
-import { usePokemonList, usePokemonTypes, REGIONS, type RegionName, usePokemonDetail } from "@/hooks/use-pokemon";
+import { usePokemonList, usePokemonTypes, REGIONS, type RegionName, usePokemonDetail, useSearchHistory, useAddSearchHistory } from "@/hooks/use-pokemon";
 import { PokemonCard } from "@/components/PokemonCard";
 import { SearchBar } from "@/components/SearchBar";
-import { Loader2, Filter, SlidersHorizontal, X, Sparkles } from "lucide-react";
+import { DailyChallengeWidget } from "@/components/DailyChallengeWidget";
+import { Loader2, Filter, SlidersHorizontal, X, Sparkles, Clock } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -89,6 +90,15 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<"id" | "name" | "height" | "weight">("id");
+  const { data: searchHistory } = useSearchHistory();
+  const { mutate: addSearchHistory } = useAddSearchHistory();
+
+  const handleSearch = (value: string) => {
+    setSearch(value);
+    if (value.trim().length >= 3) {
+      addSearchHistory(value.trim());
+    }
+  };
 
   const filteredPokemon = useMemo(() => {
     if (!pokemon) return [];
@@ -137,12 +147,12 @@ export default function Home() {
         
         <div className="pt-4 px-4 max-w-2xl mx-auto flex gap-3">
           <div className="flex-1">
-            <SearchBar value={search} onChange={setSearch} />
+            <SearchBar value={search} onChange={handleSearch} />
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="h-14 w-14 rounded-2xl shrink-0">
-                <SlidersHorizontal className="w-6 h-6" />
+              <Button variant="outline" size="icon" className="rounded-2xl">
+                <SlidersHorizontal className="w-5 h-5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2">
@@ -158,6 +168,34 @@ export default function Home() {
       </section>
 
       <PokemonOfTheDay />
+
+      {/* Daily Challenge Widget */}
+      <section className="container mx-auto px-4">
+        <DailyChallengeWidget />
+      </section>
+
+      {/* Search History */}
+      {searchHistory && searchHistory.length > 0 && !search && (
+        <section className="container mx-auto px-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Clock className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-muted-foreground">Recent Searches</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {searchHistory.slice(0, 8).map((h: any) => (
+              <Badge 
+                key={h.id}
+                variant="secondary" 
+                className="cursor-pointer"
+                onClick={() => setSearch(h.query)}
+                data-testid={`badge-search-history-${h.id}`}
+              >
+                {h.query}
+              </Badge>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Region Filter */}
       <section>

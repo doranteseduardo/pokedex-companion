@@ -1,7 +1,8 @@
 import { useRoute } from "wouter";
 import { useState } from "react";
-import { usePokemonDetail, usePokemonSpecies, useTeams, useCreateTeam, useEvolutionChain, useAbility } from "@/hooks/use-pokemon";
-import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook, Volume2, Info, Plus, Users, Zap, Shield, Target, Swords, Brain, Fingerprint, Dna, MapPin, Egg, HeartPulse, Sparkles } from "lucide-react";
+import { usePokemonDetail, usePokemonSpecies, useTeams, useCreateTeam, useEvolutionChain, useAbility, usePokemonNote, useSavePokemonNote } from "@/hooks/use-pokemon";
+import { Loader2, ArrowLeft, Heart, Ruler, Weight, SwatchBook, Volume2, Info, Plus, Users, Zap, Shield, Target, Swords, Brain, Fingerprint, Dna, MapPin, Egg, HeartPulse, Sparkles, StickyNote, Save } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { TypeBadge } from "@/components/TypeBadge";
@@ -44,6 +45,9 @@ export default function PokemonDetail() {
   const { mutate: toggleFavorite, isPending } = useToggleFavorite();
   const { mutate: createTeam } = useCreateTeam();
   const { toast } = useToast();
+  const { data: pokemonNote } = usePokemonNote(id);
+  const { mutate: saveNote, isPending: isSavingNote } = useSavePokemonNote();
+  const [noteText, setNoteText] = useState("");
 
   const isFavorite = favorites.some((f) => f.pokemonId === id);
 
@@ -372,6 +376,7 @@ export default function PokemonDetail() {
               <TabsTrigger value="relations" className="flex-1 rounded-xl">Types</TabsTrigger>
               <TabsTrigger value="moves" className="flex-1 rounded-xl">Moves</TabsTrigger>
               <TabsTrigger value="evolution" className="flex-1 rounded-xl">Evo</TabsTrigger>
+              <TabsTrigger value="notes" className="flex-1 rounded-xl">Notes</TabsTrigger>
             </TabsList>
 
             <TabsContent value="about" className="mt-6 space-y-8">
@@ -554,6 +559,37 @@ export default function PokemonDetail() {
                     This Pokémon does not evolve.
                   </div>
                 )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="notes" className="mt-6">
+              <div className="bg-card p-8 rounded-[2.5rem] border border-border/50 space-y-4">
+                <div className="flex items-center gap-2 text-lg font-bold">
+                  <StickyNote className="w-5 h-5 text-primary" />
+                  Personal Notes
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Keep your own notes about this Pokémon - strategies, memories, or anything you like!
+                </p>
+                <Textarea
+                  placeholder={`Write your notes about ${pokemon.name}...`}
+                  value={noteText || pokemonNote?.note || ""}
+                  onChange={(e) => setNoteText(e.target.value)}
+                  className="min-h-[150px] rounded-xl resize-none"
+                  data-testid="input-pokemon-note"
+                />
+                <Button
+                  onClick={() => {
+                    saveNote({ pokemonId: id, note: noteText || pokemonNote?.note || "" });
+                    toast({ title: "Note saved!", description: "Your note has been saved." });
+                  }}
+                  disabled={isSavingNote || (!noteText && !pokemonNote?.note)}
+                  className="rounded-xl"
+                  data-testid="button-save-note"
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  {isSavingNote ? "Saving..." : "Save Note"}
+                </Button>
               </div>
             </TabsContent>
           </Tabs>

@@ -1,6 +1,6 @@
-import { users, favorites, teams, teamMembers, gameRooms, gamePlayers, gameMessages, type User, type InsertUser, type Favorite, type InsertFavorite, type Team, type InsertTeam, type TeamMember, type InsertTeamMember, type TeamWithMembers, type GameRoom, type InsertGameRoom, type GamePlayer, type InsertGamePlayer, type GameRoomWithPlayers, type GameMessage, type InsertGameMessage } from "@shared/schema";
+import { users, favorites, teams, teamMembers, gameRooms, gamePlayers, gameMessages, leaderboardEntries, dailyChallenges, favoriteCategories, favoriteCategoryAssignments, searchHistory, pokemonNotes, type User, type InsertUser, type Favorite, type InsertFavorite, type Team, type InsertTeam, type TeamMember, type InsertTeamMember, type TeamWithMembers, type GameRoom, type InsertGameRoom, type GamePlayer, type InsertGamePlayer, type GameRoomWithPlayers, type GameMessage, type InsertGameMessage, type LeaderboardEntry, type InsertLeaderboardEntry, type DailyChallenge, type InsertDailyChallenge, type FavoriteCategory, type InsertFavoriteCategory, type FavoriteCategoryAssignment, type InsertFavoriteCategoryAssignment, type SearchHistoryEntry, type InsertSearchHistory, type PokemonNote, type InsertPokemonNote } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, lt } from "drizzle-orm";
+import { eq, and, lt, desc, sql } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -41,6 +41,35 @@ export interface IStorage {
   addMessage(message: InsertGameMessage): Promise<GameMessage>;
   updateMessageAnswer(id: number, answer: string): Promise<void>;
   getMessages(roomId: number): Promise<GameMessage[]>;
+
+  // Leaderboards
+  getLeaderboard(gameType: string, limit?: number): Promise<(LeaderboardEntry & { user?: User })[]>;
+  addLeaderboardEntry(entry: InsertLeaderboardEntry): Promise<LeaderboardEntry>;
+  getUserBestScore(userId: number, gameType: string): Promise<number | null>;
+
+  // Daily Challenges
+  getDailyChallenge(userId: number, date: string): Promise<DailyChallenge | undefined>;
+  createDailyChallenge(challenge: InsertDailyChallenge): Promise<DailyChallenge>;
+  completeDailyChallenge(id: number, score: number): Promise<void>;
+
+  // Favorite Categories
+  getFavoriteCategories(userId: number): Promise<FavoriteCategory[]>;
+  createFavoriteCategory(category: InsertFavoriteCategory): Promise<FavoriteCategory>;
+  deleteFavoriteCategory(id: number): Promise<void>;
+  assignFavoriteToCategory(favoriteId: number, categoryId: number): Promise<FavoriteCategoryAssignment>;
+  removeFavoriteFromCategory(favoriteId: number, categoryId: number): Promise<void>;
+  getFavoritesInCategory(categoryId: number): Promise<Favorite[]>;
+
+  // Search History
+  getSearchHistory(userId: number, limit?: number): Promise<SearchHistoryEntry[]>;
+  addSearchHistory(entry: InsertSearchHistory): Promise<SearchHistoryEntry>;
+  clearSearchHistory(userId: number): Promise<void>;
+
+  // Pokemon Notes
+  getPokemonNote(userId: number, pokemonId: number): Promise<PokemonNote | undefined>;
+  savePokemonNote(note: InsertPokemonNote): Promise<PokemonNote>;
+  deletePokemonNote(userId: number, pokemonId: number): Promise<void>;
+  getUserNotes(userId: number): Promise<PokemonNote[]>;
 
   sessionStore: session.Store;
 }
@@ -196,6 +225,136 @@ export class DatabaseStorage implements IStorage {
 
   async getMessages(roomId: number): Promise<GameMessage[]> {
     return await db.select().from(gameMessages).where(eq(gameMessages.roomId, roomId));
+  }
+
+  // Leaderboard methods
+  async getLeaderboard(gameType: string, limit: number = 10): Promise<(LeaderboardEntry & { user?: User })[]> {
+    const entries = await db.select().from(leaderboardEntries)
+      .where(eq(leaderboardEntries.gameType, gameType))
+      .orderBy(desc(leaderboardEntries.score))
+      .limit(limit);
+    
+    const results: (LeaderboardEntry & { user?: User })[] = [];
+    for (const entry of entries) {
+      const user = entry.userId ? await this.getUser(entry.userId) : undefined;
+      results.push({ ...entry, user });
+    }
+    return results;
+  }
+
+  async addLeaderboardEntry(entry: InsertLeaderboardEntry): Promise<LeaderboardEntry> {
+    const [newEntry] = await db.insert(leaderboardEntries).values(entry).returning();
+    return newEntry;
+  }
+
+  async getUserBestScore(userId: number, gameType: string): Promise<number | null> {
+    const [result] = await db.select({ score: leaderboardEntries.score })
+      .from(leaderboardEntries)
+      .where(and(eq(leaderboardEntries.userId, userId), eq(leaderboardEntries.gameType, gameType)))
+      .orderBy(desc(leaderboardEntries.score))
+      .limit(1);
+    return result?.score ?? null;
+  }
+
+  // Daily Challenge methods
+  async getDailyChallenge(userId: number, date: string): Promise<DailyChallenge | undefined> {
+    const [challenge] = await db.select().from(dailyChallenges)
+      .where(and(eq(dailyChallenges.userId, userId), eq(dailyChallenges.challengeDate, date)));
+    return challenge;
+  }
+
+  async createDailyChallenge(challenge: InsertDailyChallenge): Promise<DailyChallenge> {
+    const [newChallenge] = await db.insert(dailyChallenges).values(challenge).returning();
+    return newChallenge;
+  }
+
+  async completeDailyChallenge(id: number, score: number): Promise<void> {
+    await db.update(dailyChallenges).set({ completed: 1, score }).where(eq(dailyChallenges.id, id));
+  }
+
+  // Favorite Category methods
+  async getFavoriteCategories(userId: number): Promise<FavoriteCategory[]> {
+    return await db.select().from(favoriteCategories).where(eq(favoriteCategories.userId, userId));
+  }
+
+  async createFavoriteCategory(category: InsertFavoriteCategory): Promise<FavoriteCategory> {
+    const [newCategory] = await db.insert(favoriteCategories).values(category).returning();
+    return newCategory;
+  }
+
+  async deleteFavoriteCategory(id: number): Promise<void> {
+    await db.delete(favoriteCategoryAssignments).where(eq(favoriteCategoryAssignments.categoryId, id));
+    await db.delete(favoriteCategories).where(eq(favoriteCategories.id, id));
+  }
+
+  async assignFavoriteToCategory(favoriteId: number, categoryId: number): Promise<FavoriteCategoryAssignment> {
+    const [assignment] = await db.insert(favoriteCategoryAssignments).values({ favoriteId, categoryId }).returning();
+    return assignment;
+  }
+
+  async removeFavoriteFromCategory(favoriteId: number, categoryId: number): Promise<void> {
+    await db.delete(favoriteCategoryAssignments).where(
+      and(eq(favoriteCategoryAssignments.favoriteId, favoriteId), eq(favoriteCategoryAssignments.categoryId, categoryId))
+    );
+  }
+
+  async getFavoritesInCategory(categoryId: number): Promise<Favorite[]> {
+    const assignments = await db.select().from(favoriteCategoryAssignments).where(eq(favoriteCategoryAssignments.categoryId, categoryId));
+    const favoritesList: Favorite[] = [];
+    for (const assignment of assignments) {
+      if (assignment.favoriteId) {
+        const [fav] = await db.select().from(favorites).where(eq(favorites.id, assignment.favoriteId));
+        if (fav) favoritesList.push(fav);
+      }
+    }
+    return favoritesList;
+  }
+
+  // Search History methods
+  async getSearchHistory(userId: number, limit: number = 10): Promise<SearchHistoryEntry[]> {
+    return await db.select().from(searchHistory)
+      .where(eq(searchHistory.userId, userId))
+      .orderBy(desc(searchHistory.createdAt))
+      .limit(limit);
+  }
+
+  async addSearchHistory(entry: InsertSearchHistory): Promise<SearchHistoryEntry> {
+    const [newEntry] = await db.insert(searchHistory).values(entry).returning();
+    return newEntry;
+  }
+
+  async clearSearchHistory(userId: number): Promise<void> {
+    await db.delete(searchHistory).where(eq(searchHistory.userId, userId));
+  }
+
+  // Pokemon Notes methods
+  async getPokemonNote(userId: number, pokemonId: number): Promise<PokemonNote | undefined> {
+    const [note] = await db.select().from(pokemonNotes)
+      .where(and(eq(pokemonNotes.userId, userId), eq(pokemonNotes.pokemonId, pokemonId)));
+    return note;
+  }
+
+  async savePokemonNote(note: InsertPokemonNote): Promise<PokemonNote> {
+    const existing = note.userId ? await this.getPokemonNote(note.userId, note.pokemonId) : undefined;
+    if (existing) {
+      const [updated] = await db.update(pokemonNotes)
+        .set({ note: note.note, updatedAt: new Date() })
+        .where(eq(pokemonNotes.id, existing.id))
+        .returning();
+      return updated;
+    }
+    const [newNote] = await db.insert(pokemonNotes).values(note).returning();
+    return newNote;
+  }
+
+  async deletePokemonNote(userId: number, pokemonId: number): Promise<void> {
+    await db.delete(pokemonNotes).where(
+      and(eq(pokemonNotes.userId, userId), eq(pokemonNotes.pokemonId, pokemonId))
+    );
+  }
+
+  async getUserNotes(userId: number): Promise<PokemonNote[]> {
+    return await db.select().from(pokemonNotes).where(eq(pokemonNotes.userId, userId));
   }
 }
 
