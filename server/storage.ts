@@ -237,7 +237,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async setRoomCurrentTurn(id: number, playerId: number): Promise<void> {
-    await db.update(gameRooms).set({ currentTurnPlayerId: playerId }).where(eq(gameRooms.id, id));
+    await db.update(gameRooms).set({ 
+      currentTurnPlayerId: playerId,
+      turnStartedAt: new Date()
+    }).where(eq(gameRooms.id, id));
   }
 
   async addPlayer(insertPlayer: InsertGamePlayer): Promise<GamePlayer> {

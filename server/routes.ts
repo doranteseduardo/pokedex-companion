@@ -227,6 +227,33 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
+  // Skip turn (when timer expires)
+  app.post("/api/game/rooms/:id/skip-turn", async (req, res) => {
+    const roomId = Number(req.params.id);
+    const room = await storage.getRoomById(roomId);
+    
+    if (!room || room.status !== "active") {
+      return res.status(400).json({ error: "Room not active" });
+    }
+    
+    // Find active players sorted consistently by ID
+    const activePlayers = room.players
+      .filter(p => p.eliminated !== 1)
+      .sort((a, b) => a.id - b.id);
+    
+    if (activePlayers.length < 2) {
+      return res.json({ success: true });
+    }
+    
+    const currentIndex = activePlayers.findIndex(p => p.id === room.currentTurnPlayerId);
+    const validIndex = currentIndex >= 0 ? currentIndex : 0;
+    const nextIndex = (validIndex + 1) % activePlayers.length;
+    
+    await storage.setRoomCurrentTurn(roomId, activePlayers[nextIndex].id);
+    
+    res.json({ success: true, nextPlayerId: activePlayers[nextIndex].id });
+  });
+
   app.post("/api/game/rooms/:id/win", async (req, res) => {
     const roomId = Number(req.params.id);
     const winnerId = req.body.winnerId;

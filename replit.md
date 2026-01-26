@@ -23,6 +23,11 @@ A full-stack Pokémon encyclopedia and team builder application with minigames a
 - Built achievements system with unlockable badges
 - Added sound effects to all minigames
 - Configured PWA support for installability
+- Built Guess Who multiplayer game with all 1025 Pokémon (Gen 1-9)
+- Added 15-second turn timer with auto-skip for Guess Who
+- Implemented consistent turn order (A → B → C rotation)
+- Added chat message filter to show only user's own questions
+- Made sessions persistent (1 year) until user logs out
 
 ## User Preferences
 

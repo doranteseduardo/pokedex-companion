@@ -46,6 +46,7 @@ export const gameRooms = pgTable("game_rooms", {
   targetPokemonId: integer("target_pokemon_id"),
   winnerId: integer("winner_id"),
   currentTurnPlayerId: integer("current_turn_player_id"),
+  turnStartedAt: timestamp("turn_started_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { usePokemonDetail, usePokemonSpecies } from "@/hooks/use-pokemon";
 import { Card } from "@/components/ui/card";
@@ -8,12 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Loader2, Users, HelpCircle, Ruler, Weight, Shield, Swords, Send, Trophy, Info, Gamepad2, MessageCircle, Sparkles, MapPin, Dna, Star, Zap, LogOut, Home, RotateCcw, Filter } from "lucide-react";
+import { Loader2, Users, HelpCircle, Ruler, Weight, Shield, Swords, Send, Trophy, Info, Gamepad2, MessageCircle, Sparkles, MapPin, Dna, Star, Zap, LogOut, Home, RotateCcw, Filter, Timer } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { playSound } from "@/lib/sounds";
+
+const TURN_TIMER_SECONDS = 15;
 
 const REGION_MAP: Record<number, string> = {
   1: "Kanto", 2: "Johto", 3: "Hoenn", 4: "Sinnoh", 5: "Unova", 6: "Kalos", 7: "Alola", 8: "Galar", 9: "Paldea"
@@ -33,8 +35,54 @@ export default function GuessWho() {
   const [isGuessing, setIsGuessing] = useState(false);
   const [showReveal, setShowReveal] = useState(false);
   const [revealData, setRevealData] = useState<{ correct: boolean; pokemonName: string; guesserName: string } | null>(null);
+  const [timeLeft, setTimeLeft] = useState(TURN_TIMER_SECONDS);
+  const [lastTurnPlayerId, setLastTurnPlayerId] = useState<number | null>(null);
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const isMyTurn = room?.currentTurnPlayerId === myPlayerId;
+  const currentTurnPlayerId = room?.currentTurnPlayerId;
+
+  // Skip turn when timer expires
+  const skipTurn = useCallback(async () => {
+    if (!room?.id) return;
+    try {
+      await fetch(`/api/game/rooms/${room.id}/skip-turn`, { method: "POST" });
+    } catch (e) {
+      console.error("Failed to skip turn:", e);
+    }
+  }, [room?.id]);
+
+  // Timer effect - reset when turn changes
+  useEffect(() => {
+    if (room?.status !== "active") return;
+    
+    // Reset timer when turn changes
+    if (currentTurnPlayerId !== lastTurnPlayerId) {
+      setTimeLeft(TURN_TIMER_SECONDS);
+      setLastTurnPlayerId(currentTurnPlayerId);
+    }
+  }, [currentTurnPlayerId, lastTurnPlayerId, room?.status]);
+
+  // Countdown timer
+  useEffect(() => {
+    if (room?.status !== "active") return;
+    
+    const timer = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          // Only the current turn player skips their own turn
+          if (isMyTurn) {
+            skipTurn();
+          }
+          return TURN_TIMER_SECONDS;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    
+    return () => clearInterval(timer);
+  }, [room?.status, isMyTurn, skipTurn]);
 
   useEffect(() => {
     if (!room?.id) return;
@@ -215,7 +263,6 @@ export default function GuessWho() {
   const others = room.players.filter((p: any) => p.id !== myPlayerId);
   const winner = room.winnerId ? room.players.find((p: any) => p.id === room.winnerId) : null;
   const unreadMessages = room.messages?.filter((m: any) => !m.answer && m.playerId !== myPlayerId).length || 0;
-  const isMyTurn = room.currentTurnPlayerId === myPlayerId;
   const currentTurnPlayer = room.players.find((p: any) => p.id === room.currentTurnPlayerId);
 
   return (
@@ -231,14 +278,28 @@ export default function GuessWho() {
             <span className="text-base sm:text-xl font-bold">{room.players.length}/4</span>
           </div>
           {room.status === "active" && currentTurnPlayer && (
-            <div className={cn(
-              "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border",
-              isMyTurn ? "bg-green-500/20 border-green-500/50" : "bg-muted border-border"
-            )}>
-              <span className="text-[10px] sm:text-xs font-black text-muted-foreground uppercase tracking-widest block">Turn</span>
-              <span className={cn("text-base sm:text-xl font-bold", isMyTurn && "text-green-600 dark:text-green-400")}>
-                {isMyTurn ? "Your Turn!" : currentTurnPlayer.name}
-              </span>
+            <div className="flex items-center gap-2">
+              <div className={cn(
+                "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border",
+                isMyTurn ? "bg-green-500/20 border-green-500/50" : "bg-muted border-border"
+              )}>
+                <span className="text-[10px] sm:text-xs font-black text-muted-foreground uppercase tracking-widest block">Turn</span>
+                <span className={cn("text-base sm:text-xl font-bold", isMyTurn && "text-green-600 dark:text-green-400")}>
+                  {isMyTurn ? "Your Turn!" : currentTurnPlayer.name}
+                </span>
+              </div>
+              <div className={cn(
+                "px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border flex items-center gap-1.5",
+                timeLeft <= 5 ? "bg-red-500/20 border-red-500/50" : "bg-muted border-border"
+              )}>
+                <Timer className={cn("w-4 h-4", timeLeft <= 5 && "text-red-500 animate-pulse")} />
+                <span className={cn(
+                  "text-lg sm:text-xl font-black tabular-nums",
+                  timeLeft <= 5 && "text-red-500"
+                )}>
+                  {timeLeft}s
+                </span>
+              </div>
             </div>
           )}
           {me?.isHost === 1 && room.status === "waiting" && room.players.length >= 2 && (
