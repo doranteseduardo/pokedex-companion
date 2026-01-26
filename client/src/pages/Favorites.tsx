@@ -28,7 +28,7 @@ export default function Favorites() {
             </p>
           </div>
           <Link href="/">
-            <button className="flex items-center gap-2 px-6 py-3 rounded-full bg-white shadow-md border border-border hover:bg-slate-50 transition-colors font-semibold">
+            <button className="flex items-center gap-2 px-6 py-3 rounded-full bg-card shadow-md border border-border hover:bg-muted transition-colors font-semibold">
               <ArrowLeft className="w-5 h-5" />
               Back to Dex
             </button>
@@ -38,13 +38,13 @@ export default function Favorites() {
         {isLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 md:gap-8">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-72 bg-slate-100 rounded-3xl animate-pulse" />
+              <div key={i} className="h-72 bg-muted rounded-3xl animate-pulse" />
             ))}
           </div>
         ) : favoritePokemon.length === 0 ? (
-          <div className="flex flex-col items-center justify-center min-h-[40vh] text-center p-8 bg-white/50 rounded-3xl border-2 border-dashed border-slate-200">
-            <div className="bg-slate-100 p-6 rounded-full mb-6">
-              <Ghost className="w-12 h-12 text-slate-400" />
+          <div className="flex flex-col items-center justify-center min-h-[40vh] text-center p-8 bg-card/50 rounded-3xl border-2 border-dashed border-border">
+            <div className="bg-muted p-6 rounded-full mb-6">
+              <Ghost className="w-12 h-12 text-muted-foreground" />
             </div>
             <h3 className="text-2xl font-bold text-foreground mb-2">No favorites yet</h3>
             <p className="text-muted-foreground max-w-md mb-8">

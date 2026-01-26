@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User, Scale, Zap, Swords, Dna, Trophy } from "lucide-react";
+import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User, Scale, Zap, Swords, Dna, Trophy, Menu, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,10 +12,18 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "./ThemeToggle";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 export function Navigation() {
   const [location] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const mainItems = [
     { href: "/", label: "Pokedex", icon: LayoutGrid },
@@ -49,7 +58,8 @@ export function Navigation() {
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            <div className="hidden md:flex items-center gap-1">
+            {/* Desktop Navigation */}
+            <div className="hidden lg:flex items-center gap-1">
               {mainItems.map((item) => {
                 const isActive = location === item.href;
                 const Icon = item.icon;
@@ -72,53 +82,56 @@ export function Navigation() {
               })}
             </div>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className={cn(
-                    "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200",
-                    isGameActive
-                      ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md scale-105"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <Joystick className="w-4 h-4" />
-                  <span>Games</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 p-2 rounded-2xl border-border/50 shadow-xl backdrop-blur-xl bg-card/95">
-                {gameItems.map((item) => {
-                  const isActive = location === item.href;
-                  const Icon = item.icon;
-                  return (
-                    <Link key={item.href} href={item.href}>
-                      <DropdownMenuItem
-                        className={cn(
-                          "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors",
-                          isActive
-                            ? "bg-primary/10 text-primary"
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                        )}
-                      >
-                        <Icon className="w-4 h-4" />
-                        {item.label}
-                      </DropdownMenuItem>
-                    </Link>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {/* Games Dropdown - Desktop */}
+            <div className="hidden lg:block">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className={cn(
+                      "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200",
+                      isGameActive
+                        ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md scale-105"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <Joystick className="w-4 h-4" />
+                    <span>Games</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48 p-2 rounded-2xl border-border/50 shadow-xl backdrop-blur-xl bg-card/95">
+                  {gameItems.map((item) => {
+                    const isActive = location === item.href;
+                    const Icon = item.icon;
+                    return (
+                      <Link key={item.href} href={item.href}>
+                        <DropdownMenuItem
+                          className={cn(
+                            "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors",
+                            isActive
+                              ? "bg-primary/10 text-primary"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                          )}
+                        >
+                          <Icon className="w-4 h-4" />
+                          {item.label}
+                        </DropdownMenuItem>
+                      </Link>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
 
             <ThemeToggle />
 
             {isAuthenticated ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                    <Avatar className="h-10 w-10 border-2 border-primary/20">
+                  <Button variant="ghost" className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full p-0">
+                    <Avatar className="h-9 w-9 sm:h-10 sm:w-10 border-2 border-primary/20">
                       <AvatarImage src={(user as any)?.profileImageUrl} alt={(user as any)?.firstName || 'User'} />
-                      <AvatarFallback className="bg-primary/10 text-primary font-black uppercase">
+                      <AvatarFallback className="bg-primary/10 text-primary font-black uppercase text-xs sm:text-sm">
                         {((user as any)?.firstName?.[0] || (user as any)?.email?.[0] || 'U')}
                       </AvatarFallback>
                     </Avatar>
@@ -131,33 +144,105 @@ export function Navigation() {
                     <p className="text-[10px] text-muted-foreground truncate">{(user as any)?.email}</p>
                   </div>
                   <Link href="/profile">
-                    <DropdownMenuItem className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer hover:bg-slate-100 transition-colors">
+                    <DropdownMenuItem className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer hover:bg-muted dark:hover:bg-muted transition-colors">
                       <User className="w-4 h-4" />
                       Edit Profile
                     </DropdownMenuItem>
                   </Link>
-                  <Link href="/api/logout">
-                    <DropdownMenuItem 
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive transition-colors"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        logout();
-                      }}
-                    >
-                      <LogOut className="w-4 h-4" />
-                      Logout
-                    </DropdownMenuItem>
-                  </Link>
+                  <DropdownMenuItem 
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive transition-colors"
+                    onClick={() => logout()}
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Logout
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Link href="/auth">
+              <Link href="/auth" className="hidden sm:block">
                 <Button className="rounded-full px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-lg shadow-primary/20">
                   <LogIn className="w-4 h-4 mr-2" />
                   Sign In
                 </Button>
               </Link>
             )}
+
+            {/* Mobile Menu */}
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="lg:hidden">
+                  <Menu className="w-5 h-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-80 p-0">
+                <SheetHeader className="p-6 border-b">
+                  <SheetTitle className="flex items-center gap-3">
+                    <div className="bg-primary text-primary-foreground p-2 rounded-xl">
+                      <Gamepad2 className="w-5 h-5" />
+                    </div>
+                    PokéDex
+                  </SheetTitle>
+                </SheetHeader>
+                <div className="p-4 space-y-6 overflow-y-auto max-h-[calc(100vh-120px)]">
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-3 mb-2">Navigation</p>
+                    {mainItems.map((item) => {
+                      const isActive = location === item.href;
+                      const Icon = item.icon;
+                      return (
+                        <Link key={item.href} href={item.href} onClick={() => setMobileMenuOpen(false)}>
+                          <div
+                            className={cn(
+                              "flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold transition-colors",
+                              isActive
+                                ? "bg-primary/10 text-primary"
+                                : "text-foreground hover:bg-muted"
+                            )}
+                          >
+                            <Icon className="w-5 h-5" />
+                            {item.label}
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                  
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-3 mb-2">Games</p>
+                    {gameItems.map((item) => {
+                      const isActive = location === item.href;
+                      const Icon = item.icon;
+                      return (
+                        <Link key={item.href} href={item.href} onClick={() => setMobileMenuOpen(false)}>
+                          <div
+                            className={cn(
+                              "flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold transition-colors",
+                              isActive
+                                ? "bg-primary/10 text-primary"
+                                : "text-foreground hover:bg-muted"
+                            )}
+                          >
+                            <Icon className="w-5 h-5" />
+                            {item.label}
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+
+                  {!isAuthenticated && (
+                    <div className="pt-4 border-t">
+                      <Link href="/auth" onClick={() => setMobileMenuOpen(false)}>
+                        <Button className="w-full rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
+                          <LogIn className="w-4 h-4 mr-2" />
+                          Sign In
+                        </Button>
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
       </div>

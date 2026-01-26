@@ -295,9 +295,9 @@ export default function PokemonDetail() {
           animate={{ opacity: 1, x: 0 }}
           className="space-y-8"
         >
-          <div className="flex items-start justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div className="space-y-2">
-              <h1 className="text-4xl md:text-6xl font-black capitalize tracking-tighter">
+              <h1 className="text-3xl sm:text-4xl md:text-6xl font-black capitalize tracking-tighter">
                 {pokemon.name}
               </h1>
               <div className="flex flex-wrap gap-2">
@@ -306,15 +306,15 @@ export default function PokemonDetail() {
                 ))}
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 shrink-0">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     size="icon"
                     variant="outline"
-                    className="h-14 w-14 rounded-2xl transition-all duration-300 hover:bg-primary/5 hover:text-primary"
+                    className="rounded-2xl transition-all duration-300 hover:bg-primary/5 hover:text-primary"
                   >
-                    <Plus className="w-6 h-6" />
+                    <Plus className="w-5 h-5" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2">
@@ -347,7 +347,7 @@ export default function PokemonDetail() {
                 size="icon"
                 variant={isFavorite ? "default" : "outline"}
                 className={cn(
-                  "h-14 w-14 rounded-2xl transition-all duration-300",
+                  "rounded-2xl transition-all duration-300",
                   isFavorite && "bg-red-500 hover:bg-red-600 border-none shadow-lg shadow-red-500/20"
                 )}
                 onClick={() => toggleFavorite({
@@ -358,7 +358,7 @@ export default function PokemonDetail() {
                 })}
                 disabled={isPending}
               >
-                <Heart className={cn("w-6 h-6", isFavorite && "fill-current")} />
+                <Heart className={cn("w-5 h-5", isFavorite && "fill-current")} />
               </Button>
             </div>
           </div>
@@ -370,13 +370,13 @@ export default function PokemonDetail() {
           )}
 
           <Tabs defaultValue="about" className="w-full">
-            <TabsList className="w-full bg-muted/50 p-1 rounded-2xl h-12">
-              <TabsTrigger value="about" className="flex-1 rounded-xl">About</TabsTrigger>
-              <TabsTrigger value="stats" className="flex-1 rounded-xl">Stats</TabsTrigger>
-              <TabsTrigger value="relations" className="flex-1 rounded-xl">Types</TabsTrigger>
-              <TabsTrigger value="moves" className="flex-1 rounded-xl">Moves</TabsTrigger>
-              <TabsTrigger value="evolution" className="flex-1 rounded-xl">Evo</TabsTrigger>
-              <TabsTrigger value="notes" className="flex-1 rounded-xl">Notes</TabsTrigger>
+            <TabsList className="w-full bg-muted/50 p-1 rounded-2xl h-auto flex-wrap gap-1">
+              <TabsTrigger value="about" className="flex-1 min-w-[60px] rounded-xl text-xs sm:text-sm px-2 sm:px-3 py-2">About</TabsTrigger>
+              <TabsTrigger value="stats" className="flex-1 min-w-[60px] rounded-xl text-xs sm:text-sm px-2 sm:px-3 py-2">Stats</TabsTrigger>
+              <TabsTrigger value="relations" className="flex-1 min-w-[60px] rounded-xl text-xs sm:text-sm px-2 sm:px-3 py-2">Types</TabsTrigger>
+              <TabsTrigger value="moves" className="flex-1 min-w-[60px] rounded-xl text-xs sm:text-sm px-2 sm:px-3 py-2">Moves</TabsTrigger>
+              <TabsTrigger value="evolution" className="flex-1 min-w-[60px] rounded-xl text-xs sm:text-sm px-2 sm:px-3 py-2">Evo</TabsTrigger>
+              <TabsTrigger value="notes" className="flex-1 min-w-[60px] rounded-xl text-xs sm:text-sm px-2 sm:px-3 py-2">Notes</TabsTrigger>
             </TabsList>
 
             <TabsContent value="about" className="mt-6 space-y-8">

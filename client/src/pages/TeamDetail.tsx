@@ -100,17 +100,18 @@ export default function TeamDetail() {
               Back to Teams
             </Button>
           </Link>
-          <h1 className="text-5xl md:text-7xl font-display font-black tracking-tighter capitalize">{team.name}</h1>
-          <p className="text-xl text-muted-foreground max-w-2xl">{team.description || "A custom Pokémon squad ready for battle."}</p>
+          <h1 className="text-3xl sm:text-5xl md:text-7xl font-display font-black tracking-tighter capitalize">{team.name}</h1>
+          <p className="text-base sm:text-xl text-muted-foreground max-w-2xl">{team.description || "A custom Pokémon squad ready for battle."}</p>
           <div className="flex items-center gap-2 text-muted-foreground">
             <Calendar className="w-4 h-4" />
             <span className="text-sm font-medium">Created {format(new Date(team.createdAt!), "MMM d, yyyy")}</span>
           </div>
         </div>
         
-        <Button size="lg" onClick={handleShare} className="rounded-full px-8 h-14 text-lg font-bold shadow-xl shadow-primary/20">
-          <Share2 className="w-5 h-5 mr-3" />
-          Share Team
+        <Button size="lg" onClick={handleShare} className="rounded-full px-6 sm:px-8 font-bold shadow-xl shadow-primary/20">
+          <Share2 className="w-5 h-5 mr-2" />
+          <span className="hidden sm:inline">Share Team</span>
+          <span className="sm:hidden">Share</span>
         </Button>
       </div>
 

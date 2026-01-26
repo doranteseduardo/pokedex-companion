@@ -94,7 +94,7 @@ export default function TypeQuiz() {
           className="text-center space-y-4"
         >
           <Trophy className="w-24 h-24 mx-auto text-yellow-500" />
-          <h1 className="text-5xl font-black">Game Over!</h1>
+          <h1 className="text-3xl sm:text-5xl font-black">Game Over!</h1>
           <p className="text-2xl text-muted-foreground">Final Score: <span className="text-primary font-bold">{score}</span></p>
         </motion.div>
         <Button
@@ -112,20 +112,20 @@ export default function TypeQuiz() {
 
   return (
     <div className="mobile-container space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter">Type Quiz</h1>
-          <p className="text-muted-foreground">Guess the Pokémon's type(s)!</p>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tighter">Type Quiz</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Guess the Pokémon's type(s)!</p>
         </div>
-        <div className="flex gap-4">
-          <Badge variant="secondary" className="text-lg px-4 py-2">
+        <div className="flex flex-wrap gap-2 sm:gap-4">
+          <Badge variant="secondary" className="text-sm sm:text-lg px-3 sm:px-4 py-1 sm:py-2">
             Round {round}/10
           </Badge>
-          <Badge variant="default" className="text-lg px-4 py-2">
+          <Badge variant="default" className="text-sm sm:text-lg px-3 sm:px-4 py-1 sm:py-2">
             Score: {score}
           </Badge>
           {streak > 1 && (
-            <Badge variant="outline" className="text-lg px-4 py-2 text-yellow-500 border-yellow-500">
+            <Badge variant="outline" className="text-sm sm:text-lg px-3 sm:px-4 py-1 sm:py-2 text-yellow-500 border-yellow-500">
               <Zap className="w-4 h-4 mr-1" />
               {streak}x Streak
             </Badge>

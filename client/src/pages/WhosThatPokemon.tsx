@@ -74,8 +74,8 @@ export default function WhosThatPokemon() {
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <div className="text-center space-y-4 mb-8">
         <div className="flex items-center justify-center gap-2 text-primary">
-          <HelpCircle className="w-8 h-8" />
-          <h1 className="text-4xl font-black tracking-tighter uppercase italic">Who's That Pokémon?</h1>
+          <HelpCircle className="w-6 sm:w-8 h-6 sm:h-8 shrink-0" />
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tighter uppercase italic">Who's That Pokémon?</h1>
         </div>
         <div className="flex items-center justify-center gap-4">
           <div className="bg-primary/10 px-4 py-2 rounded-xl border border-primary/20">

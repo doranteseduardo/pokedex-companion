@@ -100,7 +100,7 @@ export default function EvolutionGame() {
           className="text-center space-y-4"
         >
           <Trophy className="w-24 h-24 mx-auto text-yellow-500" />
-          <h1 className="text-5xl font-black">Game Over!</h1>
+          <h1 className="text-3xl sm:text-5xl font-black">Game Over!</h1>
           <p className="text-2xl text-muted-foreground">Final Score: <span className="text-primary font-bold">{score}</span>/100</p>
         </motion.div>
         <Button
@@ -118,19 +118,19 @@ export default function EvolutionGame() {
 
   return (
     <div className="mobile-container space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter flex items-center gap-2">
-            <Dna className="w-8 h-8 text-primary" />
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tighter flex items-center gap-2">
+            <Dna className="w-6 sm:w-8 h-6 sm:h-8 text-primary shrink-0" />
             Evolution Chain
           </h1>
-          <p className="text-muted-foreground">Arrange the evolution chain in the correct order!</p>
+          <p className="text-sm sm:text-base text-muted-foreground">Arrange the evolution chain in the correct order!</p>
         </div>
-        <div className="flex gap-4">
-          <Badge variant="secondary" className="text-lg px-4 py-2">
+        <div className="flex flex-wrap gap-2 sm:gap-4">
+          <Badge variant="secondary" className="text-sm sm:text-lg px-3 sm:px-4 py-1 sm:py-2">
             Round {round}/10
           </Badge>
-          <Badge variant="default" className="text-lg px-4 py-2">
+          <Badge variant="default" className="text-sm sm:text-lg px-3 sm:px-4 py-1 sm:py-2">
             Score: {score}
           </Badge>
         </div>

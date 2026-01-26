@@ -22,7 +22,7 @@ function PokemonSlot({ pokemonId, onRemove, onSelect }: { pokemonId: number | nu
 
   if (!pokemonId) {
     return (
-      <Card className="flex-1 min-w-[280px] rounded-[2rem] border-dashed border-2 border-muted-foreground/20">
+      <Card className="flex-1 min-w-0 w-full sm:min-w-[280px] rounded-[2rem] border-dashed border-2 border-muted-foreground/20">
         <CardContent className="p-6 flex flex-col items-center justify-center min-h-[400px] gap-4">
           {showSearch ? (
             <div className="w-full space-y-4">
@@ -75,7 +75,7 @@ function PokemonSlot({ pokemonId, onRemove, onSelect }: { pokemonId: number | nu
   if (!pokemon) return null;
 
   return (
-    <Card className="flex-1 min-w-[280px] rounded-[2rem] overflow-hidden">
+    <Card className="flex-1 min-w-0 w-full sm:min-w-[280px] rounded-[2rem] overflow-hidden">
       <CardContent className="p-0">
         <div className="relative bg-gradient-to-br from-primary/5 to-primary/10 p-6 pb-0">
           <Button

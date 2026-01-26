@@ -111,26 +111,26 @@ export default function PokeMemory() {
     <div className="container mx-auto px-4 py-8 max-w-4xl">
       <div className="text-center space-y-4 mb-8">
         <div className="flex items-center justify-center gap-2 text-primary">
-          <Brain className="w-8 h-8" />
-          <h1 className="text-4xl font-black tracking-tighter uppercase italic">PokéMemory</h1>
+          <Brain className="w-6 sm:w-8 h-6 sm:h-8 shrink-0" />
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tighter uppercase italic">PokéMemory</h1>
         </div>
-        <div className="flex items-center justify-center gap-4">
-          <div className="bg-primary/10 px-4 py-2 rounded-xl border border-primary/20">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-2">Moves:</span>
-            <span className="text-xl font-black text-primary">{moves}</span>
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4">
+          <div className="bg-primary/10 px-3 sm:px-4 py-2 rounded-xl border border-primary/20">
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground mr-1 sm:mr-2">Moves:</span>
+            <span className="text-lg sm:text-xl font-black text-primary">{moves}</span>
           </div>
-          <div className="bg-primary/10 px-4 py-2 rounded-xl border border-primary/20">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-2">Matches:</span>
-            <span className="text-xl font-black text-primary">{matches}/8</span>
+          <div className="bg-primary/10 px-3 sm:px-4 py-2 rounded-xl border border-primary/20">
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground mr-1 sm:mr-2">Matches:</span>
+            <span className="text-lg sm:text-xl font-black text-primary">{matches}/8</span>
           </div>
           <Button variant="outline" size="sm" onClick={initializeGame} className="rounded-xl">
-            <RefreshCw className="w-4 h-4 mr-2" />
-            New Game
+            <RefreshCw className="w-4 h-4 sm:mr-2" />
+            <span className="hidden sm:inline">New Game</span>
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
         {cards.map((card) => (
           <motion.div
             key={card.id}
