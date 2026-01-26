@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trophy, RotateCcw, Swords, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { playSound } from "@/lib/sounds";
 
 const STAT_NAMES: Record<string, string> = {
   hp: "HP",
@@ -59,13 +60,17 @@ export default function StatShowdown() {
     const isCorrect = actualHigher === 0 || guessedHigher === actualHigher;
     const newScore = isCorrect ? score + 10 : score;
     if (isCorrect) {
+      playSound("correct");
       setScore(newScore);
+    } else {
+      playSound("wrong");
     }
     
     setShowResult(true);
     
     if (round >= 10) {
       submitScore({ gameType: "stat-showdown", score: newScore });
+      playSound("win");
       setTimeout(() => setGameOver(true), 2000);
     }
   };

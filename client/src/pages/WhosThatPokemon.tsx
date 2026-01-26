@@ -6,6 +6,7 @@ import { Loader2, RefreshCw, HelpCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { playSound } from "@/lib/sounds";
 
 export default function WhosThatPokemon() {
   const { data: pokemonList, isLoading: isListLoading } = usePokemonList("Kanto");
@@ -45,6 +46,7 @@ export default function WhosThatPokemon() {
     if (gameState === "revealed") return;
 
     if (id === targetId) {
+      playSound("correct");
       setScore(s => s + 1);
       toast({
         title: "Correct!",
@@ -52,6 +54,7 @@ export default function WhosThatPokemon() {
         variant: "default",
       });
     } else {
+      playSound("wrong");
       setScore(0);
       toast({
         title: "Wrong!",
@@ -59,6 +62,7 @@ export default function WhosThatPokemon() {
         variant: "destructive",
       });
     }
+    playSound("reveal");
     setGameState("revealed");
   };
 

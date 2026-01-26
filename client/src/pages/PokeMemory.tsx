@@ -6,6 +6,7 @@ import { Loader2, RefreshCw, Brain } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { playSound } from "@/lib/sounds";
 
 interface MemoryCard {
   id: string;
@@ -61,6 +62,7 @@ export default function PokeMemory() {
       return;
     }
 
+    playSound("flip");
     const newFlipped = [...flippedCards, id];
     setFlippedCards(newFlipped);
 
@@ -75,12 +77,14 @@ export default function PokeMemory() {
       if (firstCard?.pokemonId === secondCard?.pokemonId) {
         // Match!
         setTimeout(() => {
+          playSound("match");
           setCards(prev => prev.map(c => 
             (c.id === firstId || c.id === secondId) ? { ...c, isMatched: true, isFlipped: false } : c
           ));
           setFlippedCards([]);
           setMatches(m => m + 1);
           if (matches + 1 === 8) {
+            playSound("win");
             toast({
               title: "Congratulations!",
               description: `You won in ${moves + 1} moves!`,
@@ -89,6 +93,7 @@ export default function PokeMemory() {
         }, 600);
       } else {
         // No match
+        playSound("wrong");
         setTimeout(() => {
           setCards(prev => prev.map(c => 
             (c.id === firstId || c.id === secondId) ? { ...c, isFlipped: false } : c

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { motion, Reorder } from "framer-motion";
 import { Trophy, RotateCcw, Dna, ArrowRight, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { playSound } from "@/lib/sounds";
 
 const EVOLUTION_CHAINS = [
   { base: 1, name: "Bulbasaur" },
@@ -67,12 +68,16 @@ export default function EvolutionGame() {
     const isCorrect = shuffledEvolutions.every((evo, index) => evo.id === correctOrder[index]?.id);
     const newScore = isCorrect ? score + 10 : score;
     if (isCorrect) {
+      playSound("correct");
       setScore(newScore);
+    } else {
+      playSound("wrong");
     }
     setShowResult(true);
     
     if (round >= 10) {
       submitScore({ gameType: "evolution-game", score: newScore });
+      playSound("win");
       setTimeout(() => setGameOver(true), 2000);
     }
   };

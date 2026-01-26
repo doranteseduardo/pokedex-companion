@@ -7,6 +7,7 @@ import { TypeBadge } from "@/components/TypeBadge";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, X, Trophy, RotateCcw, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { playSound } from "@/lib/sounds";
 
 const ALL_TYPES = [
   "normal", "fire", "water", "electric", "grass", "ice",
@@ -57,9 +58,11 @@ export default function TypeQuiz() {
       selectedTypes.every(t => correctTypes.includes(t));
     
     if (isCorrect) {
+      playSound("correct");
       setScore(score + 10 + streak * 2);
       setStreak(streak + 1);
     } else {
+      playSound("wrong");
       setStreak(0);
     }
     
@@ -68,6 +71,7 @@ export default function TypeQuiz() {
     if (round >= 10) {
       const finalScore = isCorrect ? score + 10 + streak * 2 : score;
       submitScore({ gameType: "type-quiz", score: finalScore });
+      playSound("win");
       setTimeout(() => setGameOver(true), 1500);
     }
   };
