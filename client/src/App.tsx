@@ -31,6 +31,9 @@ function Router() {
           <Route component={NotFound} />
         </Switch>
       </main>
+      <footer className="py-6 text-center text-sm text-muted-foreground border-t bg-muted/30">
+        <p>© 2026 PokéDex Application • v1.0.0</p>
+      </footer>
     </div>
   );
 }
