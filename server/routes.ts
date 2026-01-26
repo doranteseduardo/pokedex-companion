@@ -12,13 +12,13 @@ export async function registerRoutes(
   await setupAuth(app);
   registerAuthRoutes(app);
   
-  app.get(api.favorites.list.path, async (req, res) => {
+  app.get(api.favorites.list.path, async (req: any, res) => {
     const favorites = await storage.getFavorites(req.user?.claims?.sub);
     res.json(favorites);
   });
 
   // Teams routes
-  app.get(api.teams.list.path, async (req, res) => {
+  app.get(api.teams.list.path, async (req: any, res) => {
     const teams = await storage.getTeams(req.user?.claims?.sub);
     res.json(teams);
   });
@@ -31,7 +31,7 @@ export async function registerRoutes(
     res.json(team);
   });
 
-  app.post(api.teams.create.path, async (req, res) => {
+  app.post(api.teams.create.path, async (req: any, res) => {
     try {
       const input = api.teams.create.input.parse(req.body);
       const team = await storage.createTeam({ ...input.team, userId: req.user?.claims?.sub }, input.members);
@@ -52,7 +52,7 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
-  app.post(api.favorites.create.path, async (req, res) => {
+  app.post(api.favorites.create.path, async (req: any, res) => {
     try {
       const input = api.favorites.create.input.parse(req.body);
       const userId = req.user?.claims?.sub;

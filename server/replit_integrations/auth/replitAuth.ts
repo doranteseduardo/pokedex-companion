@@ -102,20 +102,34 @@ export async function setupAuth(app: Express) {
   passport.serializeUser((user: Express.User, cb) => cb(null, user));
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
-  app.get("/api/login", (req, res, next) => {
-    ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      prompt: "login consent",
-      scope: ["openid", "email", "profile", "offline_access"],
-    })(req, res, next);
+  app.get("/api/login", async (req, res, next) => {
+    try {
+      console.log(`[auth] Login request for ${req.hostname}`);
+      ensureStrategy(req.hostname);
+      const authenticator = passport.authenticate(`replitauth:${req.hostname}`, {
+        prompt: "login consent",
+        scope: ["openid", "email", "profile", "offline_access"],
+      });
+      return authenticator(req, res, next);
+    } catch (error) {
+      console.error("[auth] Login error:", error);
+      res.status(500).send("Login initialization failed");
+    }
   });
 
-  app.get("/api/callback", (req, res, next) => {
-    ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
-    })(req, res, next);
+  app.get("/api/callback", async (req, res, next) => {
+    try {
+      console.log(`[auth] Callback request for ${req.hostname}`);
+      ensureStrategy(req.hostname);
+      const authenticator = passport.authenticate(`replitauth:${req.hostname}`, {
+        successReturnToOrRedirect: "/",
+        failureRedirect: "/api/login",
+      });
+      return authenticator(req, res, next);
+    } catch (error) {
+      console.error("[auth] Callback error:", error);
+      res.status(500).send("Authentication callback failed");
+    }
   });
 
   app.get("/api/logout", (req, res) => {
