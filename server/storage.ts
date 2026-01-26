@@ -225,7 +225,10 @@ export class DatabaseStorage implements IStorage {
     const [room] = await db.select().from(gameRooms).where(eq(gameRooms.id, id));
     if (!room) return undefined;
     const players = await db.select().from(gamePlayers).where(eq(gamePlayers.roomId, room.id)).orderBy(gamePlayers.id);
-    const messages = await db.select().from(gameMessages).where(eq(gameMessages.roomId, room.id)).orderBy(gameMessages.id);
+    // Order messages by timestamp descending (newest first)
+    const messages = await db.select().from(gameMessages)
+      .where(eq(gameMessages.roomId, room.id))
+      .orderBy(desc(gameMessages.createdAt));
     return { ...room, players, messages };
   }
 
@@ -278,9 +281,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMessages(roomId: number): Promise<GameMessage[]> {
+    // Order by timestamp descending (newest first)
     return await db.select().from(gameMessages)
       .where(eq(gameMessages.roomId, roomId))
-      .orderBy(gameMessages.id);
+      .orderBy(desc(gameMessages.createdAt));
   }
 
   async getMessageById(id: number): Promise<GameMessage | undefined> {
