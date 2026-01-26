@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Loader2, Users, HelpCircle, Ruler, Weight, Shield, Swords, Send, Trophy, Info, Gamepad2, MessageCircle, Sparkles, MapPin, Dna, Star, Zap, LogOut, Home, RotateCcw } from "lucide-react";
+import { Loader2, Users, HelpCircle, Ruler, Weight, Shield, Swords, Send, Trophy, Info, Gamepad2, MessageCircle, Sparkles, MapPin, Dna, Star, Zap, LogOut, Home, RotateCcw, Filter } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +27,7 @@ export default function GuessWho() {
   const [isJoining, setIsJoining] = useState(false);
   const [question, setQuestion] = useState("");
   const [activeTab, setActiveTab] = useState("game");
+  const [showOnlyMyQuestions, setShowOnlyMyQuestions] = useState(false);
   const [showGuessDialog, setShowGuessDialog] = useState(false);
   const [guessInput, setGuessInput] = useState("");
   const [isGuessing, setIsGuessing] = useState(false);
@@ -327,6 +328,8 @@ export default function GuessWho() {
               handleAnswer={handleAnswer}
               scrollRef={scrollRef}
               isMyTurn={isMyTurn}
+              showOnlyMyQuestions={showOnlyMyQuestions}
+              setShowOnlyMyQuestions={setShowOnlyMyQuestions}
             />
           </TabsContent>
         </Tabs>
@@ -385,15 +388,27 @@ export default function GuessWho() {
               <HelpCircle className="w-5 h-5 text-primary" />
               <h2 className="text-sm font-black uppercase tracking-widest italic">Q&A History</h2>
             </div>
-            {room.status === 'active' && (
-              <Badge variant={isMyTurn ? "default" : "secondary"} className="text-[10px]">
-                {isMyTurn ? "Your Turn!" : "Waiting..."}
-              </Badge>
-            )}
+            <div className="flex items-center gap-2">
+              <Button
+                variant={showOnlyMyQuestions ? "default" : "ghost"}
+                size="icon"
+                onClick={() => setShowOnlyMyQuestions(!showOnlyMyQuestions)}
+                className="h-7 w-7 rounded-lg"
+                data-testid="button-filter-my-questions"
+                title="Show only my questions"
+              >
+                <Filter className="w-3.5 h-3.5" />
+              </Button>
+              {room.status === 'active' && (
+                <Badge variant={isMyTurn ? "default" : "secondary"} className="text-[10px]">
+                  {isMyTurn ? "Your Turn!" : "Waiting..."}
+                </Badge>
+              )}
+            </div>
           </div>
           <ScrollArea className="flex-1 pr-4 mb-4" ref={scrollRef}>
             <div className="space-y-3">
-              {room.messages?.map((m: any) => {
+              {room.messages?.filter((m: any) => !showOnlyMyQuestions || m.playerId === myPlayerId || m.type === "system").map((m: any) => {
                 const p = room.players.find((pl: any) => pl.id === m.playerId);
                 const isMe = m.playerId === myPlayerId;
                 
@@ -571,7 +586,7 @@ function MobileGameView({ me, others, roomStatus, onShowGuess, currentTurnPlayer
   );
 }
 
-function MobileChatView({ room, myPlayerId, question, setQuestion, handleSendQuestion, handleAnswer, scrollRef, isMyTurn }: any) {
+function MobileChatView({ room, myPlayerId, question, setQuestion, handleSendQuestion, handleAnswer, scrollRef, isMyTurn, showOnlyMyQuestions, setShowOnlyMyQuestions }: any) {
   return (
     <div className="flex flex-col h-[60vh] bg-muted/30 rounded-2xl border border-border p-3">
       <div className="flex items-center justify-between gap-2 mb-3 px-2">
@@ -579,15 +594,26 @@ function MobileChatView({ room, myPlayerId, question, setQuestion, handleSendQue
           <MessageCircle className="w-4 h-4 text-primary" />
           <h2 className="text-xs font-black uppercase tracking-widest italic">Q&A</h2>
         </div>
-        {room.status === 'active' && (
-          <Badge variant={isMyTurn ? "default" : "secondary"} className="text-[10px]">
-            {isMyTurn ? "Your Turn - Ask!" : "Wait for your turn"}
-          </Badge>
-        )}
+        <div className="flex items-center gap-2">
+          <Button
+            variant={showOnlyMyQuestions ? "default" : "ghost"}
+            size="icon"
+            onClick={() => setShowOnlyMyQuestions(!showOnlyMyQuestions)}
+            className="h-6 w-6 rounded-lg"
+            title="Show only my questions"
+          >
+            <Filter className="w-3 h-3" />
+          </Button>
+          {room.status === 'active' && (
+            <Badge variant={isMyTurn ? "default" : "secondary"} className="text-[10px]">
+              {isMyTurn ? "Your Turn - Ask!" : "Wait for your turn"}
+            </Badge>
+          )}
+        </div>
       </div>
       <ScrollArea className="flex-1 pr-2 mb-3" ref={scrollRef}>
         <div className="space-y-3">
-          {room.messages?.map((m: any) => {
+          {room.messages?.filter((m: any) => !showOnlyMyQuestions || m.playerId === myPlayerId || m.type === "system").map((m: any) => {
             const p = room.players.find((pl: any) => pl.id === m.playerId);
             const isMe = m.playerId === myPlayerId;
             
