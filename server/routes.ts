@@ -72,14 +72,45 @@ export async function registerRoutes(
   });
 
   app.delete(api.favorites.delete.path, async (req, res) => {
-    // Note: the route param is :id (database ID), but we might want to support pokemonId too.
-    // However, the schema says /api/favorites/:id, and typically that means the primary key.
-    // The frontend should know the favorites ID from the list. 
-    // If the frontend only knows pokemonId, it should use the list to find the ID or we add a new endpoint.
-    // For simplicity, let's stick to ID.
-    
     await storage.removeFavorite(Number(req.params.id));
     res.status(204).send();
+  });
+
+  // Multiplayer Game Routes
+  app.post("/api/game/rooms", async (req, res) => {
+    const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const room = await storage.createRoom({ code, status: "waiting", targetPokemonId: null });
+    const player = await storage.addPlayer({ roomId: room.id, name: req.body.playerName, isHost: 1, pokemonId: null });
+    res.json({ room: { ...room, players: [player] }, player });
+  });
+
+  app.get("/api/game/rooms/:id", async (req, res) => {
+    const room = await storage.getRoomById(Number(req.params.id));
+    if (!room) return res.status(404).send();
+    res.json(room);
+  });
+
+  app.post("/api/game/rooms/join/:code", async (req, res) => {
+    const room = await storage.getRoomByCode(req.params.code);
+    if (!room || room.status !== "waiting" || room.players.length >= 4) {
+      return res.status(404).json({ message: "Room full or not found" });
+    }
+    const player = await storage.addPlayer({ roomId: room.id, name: req.body.playerName, isHost: 0, pokemonId: null });
+    res.json({ room: { ...room, players: [...room.players, player] }, player });
+  });
+
+  app.post("/api/game/rooms/:id/start", async (req, res) => {
+    const room = await storage.getRoomById(Number(req.params.id));
+    if (!room) return res.status(404).send();
+    
+    // Assign random Pokemon to each player
+    for (const player of room.players) {
+      const randomId = Math.floor(Math.random() * 151) + 1; // Gen 1 for simplicity
+      await storage.updatePlayerPokemon(player.id, randomId);
+    }
+    
+    await storage.updateRoomStatus(room.id, "active");
+    res.json({ success: true });
   });
 
   return httpServer;

@@ -11,6 +11,7 @@ import TeamDetail from "@/pages/TeamDetail";
 import PokemonDetail from "@/pages/PokemonDetail";
 import WhosThatPokemon from "@/pages/WhosThatPokemon";
 import PokeMemory from "@/pages/PokeMemory";
+import GuessWho from "@/pages/GuessWho";
 import { Navigation } from "@/components/Navigation";
 
 function Router() {
@@ -26,6 +27,7 @@ function Router() {
           <Route path="/pokemon/:id" component={PokemonDetail} />
           <Route path="/minigames/whos-that-pokemon" component={WhosThatPokemon} />
           <Route path="/minigames/memory" component={PokeMemory} />
+          <Route path="/minigames/guess-who" component={GuessWho} />
           <Route component={NotFound} />
         </Switch>
       </main>

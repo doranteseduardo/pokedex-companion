@@ -25,9 +25,27 @@ export const teamMembers = pgTable("team_members", {
   slot: integer("slot").notNull(), // 1-6
 });
 
+export const gameRooms = pgTable("game_rooms", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  status: text("status").notNull().default("waiting"), // waiting, active, finished
+  targetPokemonId: integer("target_pokemon_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const gamePlayers = pgTable("game_players", {
+  id: serial("id").primaryKey(),
+  roomId: integer("room_id").notNull(),
+  name: text("name").notNull(),
+  pokemonId: integer("pokemon_id"),
+  isHost: integer("is_host").notNull().default(0), // 0 or 1
+});
+
 export const insertFavoriteSchema = createInsertSchema(favorites).omit({ id: true });
 export const insertTeamSchema = createInsertSchema(teams).omit({ id: true, createdAt: true });
 export const insertTeamMemberSchema = createInsertSchema(teamMembers).omit({ id: true });
+export const insertGameRoomSchema = createInsertSchema(gameRooms).omit({ id: true, createdAt: true });
+export const insertGamePlayerSchema = createInsertSchema(gamePlayers).omit({ id: true });
 
 export type Favorite = typeof favorites.$inferSelect;
 export type InsertFavorite = z.infer<typeof insertFavoriteSchema>;
@@ -35,5 +53,10 @@ export type Team = typeof teams.$inferSelect;
 export type InsertTeam = z.infer<typeof insertTeamSchema>;
 export type TeamMember = typeof teamMembers.$inferSelect;
 export type InsertTeamMember = z.infer<typeof insertTeamMemberSchema>;
+export type GameRoom = typeof gameRooms.$inferSelect;
+export type InsertGameRoom = z.infer<typeof insertGameRoomSchema>;
+export type GamePlayer = typeof gamePlayers.$inferSelect;
+export type InsertGamePlayer = z.infer<typeof insertGamePlayerSchema>;
 
 export type TeamWithMembers = Team & { members: TeamMember[] };
+export type GameRoomWithPlayers = GameRoom & { players: GamePlayer[] };

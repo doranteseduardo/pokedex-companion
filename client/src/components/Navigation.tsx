@@ -9,6 +9,7 @@ export function Navigation() {
     { href: "/", label: "Pokedex", icon: Gamepad2 },
     { href: "/minigames/whos-that-pokemon", label: "Guess", icon: HelpCircle },
     { href: "/minigames/memory", label: "Memory", icon: Brain },
+    { href: "/minigames/guess-who", label: "Who?", icon: Users },
     { href: "/favorites", label: "Favorites", icon: Heart },
     { href: "/teams", label: "Teams", icon: Users },
   ];
