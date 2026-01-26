@@ -28,14 +28,19 @@ export function Navigation() {
   const mainItems = [
     { href: "/", label: "Pokedex", icon: LayoutGrid },
     { href: "/compare", label: "Compare", icon: Scale },
-    { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
-    { href: "/tournament", label: "Tournament", icon: Flame },
     { href: "/favorites", label: "Favorites", icon: Heart },
     { href: "/teams", label: "Teams", icon: Users },
+  ];
+
+  const moreItems = [
+    { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
+    { href: "/tournament", label: "Tournament", icon: Flame },
     { href: "/achievements", label: "Badges", icon: Award },
     { href: "/friends", label: "Friends", icon: UserPlus },
     { href: "/activity", label: "Activity", icon: Activity },
   ];
+
+  const allMainItems = [...mainItems, ...moreItems];
 
   const gameItems = [
     { href: "/minigames/whos-that-pokemon", label: "Who's That?", icon: HelpCircle },
@@ -86,6 +91,47 @@ export function Navigation() {
                   </Link>
                 );
               })}
+            </div>
+
+            {/* More Dropdown - Desktop */}
+            <div className="hidden lg:block">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className={cn(
+                      "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200",
+                      moreItems.some(item => location === item.href)
+                        ? "bg-foreground text-background hover:bg-foreground/90 shadow-md scale-105"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <Trophy className="w-4 h-4" />
+                    <span>More</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48 p-2 rounded-2xl border-border/50 shadow-xl backdrop-blur-xl bg-card/95">
+                  {moreItems.map((item) => {
+                    const isActive = location === item.href;
+                    const Icon = item.icon;
+                    return (
+                      <Link key={item.href} href={item.href}>
+                        <DropdownMenuItem
+                          className={cn(
+                            "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors",
+                            isActive
+                              ? "bg-primary/10 text-primary"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                          )}
+                        >
+                          <Icon className="w-4 h-4" />
+                          {item.label}
+                        </DropdownMenuItem>
+                      </Link>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {/* Games Dropdown - Desktop */}
@@ -192,7 +238,7 @@ export function Navigation() {
                 <div className="p-4 space-y-6 overflow-y-auto max-h-[calc(100vh-120px)]">
                   <div className="space-y-1">
                     <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-3 mb-2">Navigation</p>
-                    {mainItems.map((item) => {
+                    {allMainItems.map((item) => {
                       const isActive = location === item.href;
                       const Icon = item.icon;
                       return (
