@@ -125,7 +125,7 @@ export async function registerRoutes(
     
     // Assign random Pokemon to each player
     for (const player of room.players) {
-      const randomId = Math.floor(Math.random() * 151) + 1; // Gen 1 for simplicity
+      const randomId = Math.floor(Math.random() * 1025) + 1; // All Pokemon (up to Gen 9)
       await storage.updatePlayerPokemon(player.id, randomId);
     }
     
@@ -201,11 +201,16 @@ export async function registerRoutes(
     const message = await storage.getMessageById(Number(req.params.id));
     if (!message) return res.status(404).send();
     
+    // Prevent double-answering
+    if (message.answer) {
+      return res.json({ success: true, alreadyAnswered: true });
+    }
+    
     await storage.updateMessageAnswer(Number(req.params.id), req.body.answer);
     
-    // Advance turn after answering a question
+    // Advance turn after answering a question (only if the message was from current turn player)
     const room = await storage.getRoomById(message.roomId);
-    if (room && room.status === "active") {
+    if (room && room.status === "active" && message.playerId === room.currentTurnPlayerId) {
       // Find active players (not eliminated) sorted by ID for consistent order
       const activePlayers = room.players
         .filter(p => p.eliminated !== 1)

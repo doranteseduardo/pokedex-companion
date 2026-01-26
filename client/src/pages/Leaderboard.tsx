@@ -55,7 +55,8 @@ function LeaderboardEntry({ entry, rank }: { entry: any; rank: number }) {
 }
 
 function GameLeaderboard({ gameType }: { gameType: string }) {
-  const { data: leaderboard, isLoading } = useLeaderboard(gameType);
+  const { data, isLoading } = useLeaderboard(gameType);
+  const leaderboard = data as any[] | undefined;
 
   if (isLoading) {
     return (
@@ -65,7 +66,7 @@ function GameLeaderboard({ gameType }: { gameType: string }) {
     );
   }
 
-  if (!leaderboard || leaderboard.length === 0) {
+  if (!leaderboard || !Array.isArray(leaderboard) || leaderboard.length === 0) {
     return (
       <div className="text-center py-20">
         <Trophy className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
