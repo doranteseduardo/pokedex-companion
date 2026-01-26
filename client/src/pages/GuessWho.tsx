@@ -15,7 +15,6 @@ export default function GuessWho() {
   const [room, setRoom] = useState<any>(null);
   const [myPlayerId, setMyPlayerId] = useState<number | null>(null);
   const [isJoining, setIsJoining] = useState(false);
-  const { data: pokemonList } = usePokemonList("Kanto");
   const { toast } = useToast();
 
   // Polling for room state
