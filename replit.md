@@ -14,6 +14,15 @@ A full-stack Pokémon encyclopedia and team builder application with minigames a
 - Added search history feature on home page
 - Created personal notes feature for Pokémon detail pages
 - Added team synergy analysis with type coverage visualization
+- Created Speed Run mode for Type Quiz (60-second timed variant)
+- Built Daily Tournament system with global competition and leaderboards
+- Added PokéWordle minigame with hints and scoring
+- Implemented friend system with add/accept functionality
+- Created activity feed showing recent community actions
+- Added team sharing with unique shareable links
+- Built achievements system with unlockable badges
+- Added sound effects to all minigames
+- Configured PWA support for installability
 
 ## User Preferences
 
@@ -39,7 +48,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Data Layer
 - **Database**: PostgreSQL with Drizzle ORM
-- **Schema Location**: shared/schema.ts defines tables for favorites, teams, team_members, leaderboard_entries, daily_challenges, search_history, and pokemon_notes
+- **Schema Location**: shared/schema.ts defines tables for favorites, teams, team_members, leaderboard_entries, daily_challenges, search_history, pokemon_notes, user_achievements, friendships, activity_feed, and tournament_entries
 - **Migrations**: Drizzle Kit manages schema migrations (output to /migrations)
 - **Storage Pattern**: DatabaseStorage class implements IStorage interface for all database operations
 
