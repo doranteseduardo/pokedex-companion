@@ -9,11 +9,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AuthPage() {
   const { user, login, register, isLoggingIn, isRegistering } = useAuth();
   const [, setLocation] = useLocation();
   const [isLogin, setIsLogin] = useState(true);
+  const { toast } = useToast();
 
   if (user) {
     setLocation("/");
@@ -31,10 +33,22 @@ export default function AuthPage() {
   });
 
   async function onSubmit(data: InsertUser) {
-    if (isLogin) {
-      await login(data);
-    } else {
-      await register(data);
+    try {
+      if (isLogin) {
+        await login(data);
+      } else {
+        await register(data);
+      }
+    } catch (error: any) {
+      const message = error?.message || "Authentication failed";
+      // Check for specific error messages
+      if (message.includes("Username already exists")) {
+        toast({ title: "Username already taken", description: "Please choose a different username", variant: "destructive" });
+      } else if (message.includes("401") || message.includes("Invalid")) {
+        toast({ title: "Invalid credentials", description: "Please check your username and password", variant: "destructive" });
+      } else {
+        toast({ title: isLogin ? "Login failed" : "Registration failed", description: message, variant: "destructive" });
+      }
     }
   }
 
