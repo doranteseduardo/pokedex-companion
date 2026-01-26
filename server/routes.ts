@@ -104,7 +104,18 @@ export async function registerRoutes(
     if (!room || room.status !== "waiting" || room.players.length >= 4) {
       return res.status(404).json({ message: "Room full or not found" });
     }
-    const player = await storage.addPlayer({ roomId: room.id, name: req.body.playerName, isHost: 0, pokemonId: null });
+    
+    // Check for duplicate username
+    const playerName = req.body.playerName?.trim();
+    if (!playerName) {
+      return res.status(400).json({ message: "Username is required" });
+    }
+    const existingPlayer = room.players.find(p => p.name.toLowerCase() === playerName.toLowerCase());
+    if (existingPlayer) {
+      return res.status(400).json({ message: "Username already taken in this room" });
+    }
+    
+    const player = await storage.addPlayer({ roomId: room.id, name: playerName, isHost: 0, pokemonId: null });
     res.json({ room: { ...room, players: [...room.players, player] }, player });
   });
 
