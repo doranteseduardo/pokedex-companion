@@ -169,26 +169,33 @@ pm2 start npm --name "pokedex" -- start
 pm2 save
 ```
 
-### Using Docker
+### Using Docker Compose (recommended)
 
-Create a `Dockerfile`:
+The easiest way to deploy with Docker:
 
-```dockerfile
-FROM node:20-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-COPY . .
-RUN npm run build
-EXPOSE 5000
-CMD ["npm", "start"]
+```bash
+# Set your session secret
+export SESSION_SECRET=$(openssl rand -base64 32)
+
+# Start everything
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
 ```
 
-Build and run:
+This starts both the app and PostgreSQL database automatically.
+
+### Using Docker (standalone)
+
+Build and run manually:
 
 ```bash
 docker build -t pokedex .
-docker run -p 5000:5000 --env-file .env pokedex
+docker run -p 5000:5000 \
+  -e DATABASE_URL=postgresql://user:pass@host:5432/pokedex \
+  -e SESSION_SECRET=your-secret-key \
+  pokedex
 ```
 
 ### Nginx Reverse Proxy
