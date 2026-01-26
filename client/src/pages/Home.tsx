@@ -127,10 +127,10 @@ export default function Home() {
   }
 
   return (
-    <div className="space-y-8 pb-20">
+    <div className="mobile-container space-y-8 pb-20">
       {/* Hero Section */}
-      <section className="relative pt-12 pb-4 text-center space-y-6">
-        <h1 className="text-5xl md:text-7xl font-display font-black tracking-tighter text-foreground bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/70">
+      <section className="relative pt-6 sm:pt-12 pb-4 text-center space-y-6">
+        <h1 className="text-4xl sm:text-5xl md:text-7xl font-display font-black tracking-tighter text-foreground bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/70">
           Who's that <br className="hidden sm:block" />
           <span className="text-primary">Pokémon?</span>
         </h1>
@@ -160,7 +160,7 @@ export default function Home() {
       <PokemonOfTheDay />
 
       {/* Region Filter */}
-      <section className="container mx-auto px-4">
+      <section>
         <Tabs value={region} onValueChange={(v) => setRegion(v as RegionName)} className="w-full">
           <ScrollArea className="w-full whitespace-nowrap rounded-lg">
             <TabsList className="inline-flex w-full sm:w-auto h-11 p-1 bg-muted/50">
@@ -180,7 +180,7 @@ export default function Home() {
       </section>
 
       {/* Grid Section */}
-      <section className="container mx-auto px-4">
+      <section>
         {isLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 md:gap-8">
             {Array.from({ length: 10 }).map((_, i) => (

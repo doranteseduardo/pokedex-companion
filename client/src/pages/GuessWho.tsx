@@ -96,6 +96,9 @@ export default function GuessWho() {
   };
 
   const handleWin = async (winnerId: number) => {
+    if (me?.isHost !== 1) {
+      return toast({ title: "Only the host can confirm victory", variant: "destructive" });
+    }
     await fetch(`/api/game/rooms/${room.id}/win`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -134,8 +137,8 @@ export default function GuessWho() {
   const winner = room.winnerId ? room.players.find((p: any) => p.id === room.winnerId) : null;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+    <div className="mobile-container max-w-6xl">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div className="flex items-center gap-4">
           <div className="bg-primary/10 px-4 py-2 rounded-2xl border border-primary/20">
             <span className="text-xs font-black text-primary uppercase tracking-widest block">Room Code</span>
@@ -162,9 +165,9 @@ export default function GuessWho() {
         )}
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-8">
+      <div className="grid lg:grid-cols-12 gap-6 md:gap-8">
         <div className="lg:col-span-8 space-y-6">
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid sm:grid-cols-2 gap-6">
             <Card className="p-8 rounded-[3rem] bg-primary/5 border-dashed border-primary/30 flex flex-col items-center justify-center space-y-4 aspect-square relative overflow-hidden group">
               <div className="absolute top-6 left-6 flex items-center gap-2">
                 <Badge className="bg-primary px-3 py-1 rounded-full text-[10px] uppercase font-black italic">Your Identity</Badge>
@@ -254,37 +257,53 @@ function PlayerArenaCard({ player, roomStatus, onWin }: { player: any, roomStatu
 
   return (
     <Card className="p-5 rounded-[2.5rem] border-border/50 bg-white shadow-xl hover:shadow-2xl transition-all duration-300 group overflow-hidden relative">
-      <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-        <Info className="w-20 h-20 text-primary" />
-      </div>
       <div className="flex items-center gap-5 relative z-10">
-        <div className="w-24 h-24 rounded-3xl bg-slate-50 p-2 border-2 border-slate-100 flex-shrink-0 relative">
+        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-slate-50 p-2 border-2 border-slate-100 flex-shrink-0 relative">
           <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${player.pokemonId}.png`} className="w-full h-full object-contain drop-shadow-lg scale-110 group-hover:scale-125 transition-transform duration-500" />
         </div>
         <div className="flex-1">
           <div className="flex justify-between items-start mb-2">
             <div>
-              <h3 className="font-black text-2xl tracking-tighter uppercase italic leading-none">{player.name}</h3>
-              <p className="text-xs font-black text-primary uppercase tracking-[0.2em] mt-1">{pokemon?.name}</p>
+              <h3 className="font-black text-xl sm:text-2xl tracking-tighter uppercase italic leading-none">{player.name}</h3>
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-1">{pokemon?.name}</p>
             </div>
             {roomStatus === 'active' && (
-              <Button size="sm" onClick={onWin} className="h-8 rounded-full bg-yellow-500 hover:bg-yellow-600 text-white border-0 shadow-lg px-4 text-[10px] font-black uppercase italic">Victory!</Button>
+              <Button size="sm" onClick={onWin} className="h-7 sm:h-8 rounded-full bg-yellow-500 hover:bg-yellow-600 text-white border-0 shadow-lg px-3 sm:px-4 text-[9px] sm:text-[10px] font-black uppercase italic">Victory!</Button>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2 mt-4">
-            <div className="bg-muted/30 p-2 rounded-xl border border-border/50 flex items-center gap-2">
-              <Ruler className="w-3 h-3 text-primary opacity-50" />
-              <span className="text-[10px] font-black uppercase tracking-tighter">{(pokemon?.height || 0) / 10}m</span>
+          
+          <div className="mt-4 space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-muted/30 p-2 rounded-xl border border-border/50 flex items-center gap-2">
+                <Ruler className="w-3 h-3 text-primary opacity-50" />
+                <span className="text-[10px] font-black uppercase tracking-tighter">{(pokemon?.height || 0) / 10}m</span>
+              </div>
+              <div className="bg-muted/30 p-2 rounded-xl border border-border/50 flex items-center gap-2">
+                <Weight className="w-3 h-3 text-primary opacity-50" />
+                <span className="text-[10px] font-black uppercase tracking-tighter">{(pokemon?.weight || 0) / 10}kg</span>
+              </div>
             </div>
-            <div className="bg-muted/30 p-2 rounded-xl border border-border/50 flex items-center gap-2">
-              <Weight className="w-3 h-3 text-primary opacity-50" />
-              <span className="text-[10px] font-black uppercase tracking-tighter">{(pokemon?.weight || 0) / 10}kg</span>
-            </div>
-            <div className="bg-muted/30 p-2 rounded-xl border border-border/50 flex items-center gap-2 col-span-2">
-              <Shield className="w-3 h-3 text-primary opacity-50" />
-              <span className="text-[10px] font-black uppercase tracking-tighter truncate">
-                {pokemon?.types.map((t: any) => t.type.name).join(", ")}
-              </span>
+
+            <div className="bg-muted/30 p-2.5 rounded-xl border border-border/50 space-y-2">
+              <div className="flex items-center gap-2 border-b border-border/30 pb-1.5">
+                <Shield className="w-3 h-3 text-primary opacity-50" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Types & Stats</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {pokemon?.types.map((t: any) => (
+                  <Badge key={t.type.name} variant="outline" className="text-[9px] font-black uppercase tracking-tighter py-0 px-2 h-5 border-primary/20 bg-primary/5 text-primary">
+                    {t.type.name}
+                  </Badge>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 pt-1">
+                {pokemon?.stats.slice(0, 4).map((s: any) => (
+                  <div key={s.stat.name} className="flex justify-between items-center">
+                    <span className="text-[9px] font-black uppercase text-muted-foreground/70 truncate mr-1">{s.stat.name.replace('special-', 'sp.')}</span>
+                    <span className="text-[9px] font-black text-primary">{s.base_stat}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
