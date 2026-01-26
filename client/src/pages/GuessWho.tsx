@@ -290,6 +290,7 @@ export default function GuessWho() {
               others={others} 
               roomStatus={room.status} 
               onShowGuess={() => setShowGuessDialog(true)}
+              currentTurnPlayerId={room.currentTurnPlayerId}
             />
           </TabsContent>
           
@@ -347,7 +348,7 @@ export default function GuessWho() {
               <ScrollArea className="h-[400px] pr-4">
                 <div className="grid gap-4">
                   {others.map((p: any) => (
-                    <PlayerArenaCard key={p.id} player={p} roomStatus={room.status} />
+                    <PlayerArenaCard key={p.id} player={p} roomStatus={room.status} isCurrentTurn={room.currentTurnPlayerId === p.id} />
                   ))}
                 </div>
               </ScrollArea>
@@ -493,7 +494,7 @@ export default function GuessWho() {
   );
 }
 
-function MobileGameView({ me, others, roomStatus, onShowGuess }: { me: any, others: any[], roomStatus: string, onShowGuess: () => void }) {
+function MobileGameView({ me, others, roomStatus, onShowGuess, currentTurnPlayerId }: { me: any, others: any[], roomStatus: string, onShowGuess: () => void, currentTurnPlayerId?: number }) {
   return (
     <div className="space-y-4">
       <Card className="p-6 rounded-2xl bg-primary/5 border-dashed border-primary/30 flex flex-col items-center justify-center space-y-4 relative overflow-hidden">
@@ -528,7 +529,7 @@ function MobileGameView({ me, others, roomStatus, onShowGuess }: { me: any, othe
       
       <div className="space-y-3">
         {others.map((p: any) => (
-          <PlayerArenaCard key={p.id} player={p} roomStatus={roomStatus} compact />
+          <PlayerArenaCard key={p.id} player={p} roomStatus={roomStatus} compact isCurrentTurn={currentTurnPlayerId === p.id} />
         ))}
       </div>
     </div>
@@ -596,7 +597,7 @@ function MobileChatView({ room, myPlayerId, question, setQuestion, handleSendQue
   );
 }
 
-function PlayerArenaCard({ player, roomStatus, compact = false }: { player: any, roomStatus: string, compact?: boolean }) {
+function PlayerArenaCard({ player, roomStatus, compact = false, isCurrentTurn = false }: { player: any, roomStatus: string, compact?: boolean, isCurrentTurn?: boolean }) {
   const { data: pokemon } = usePokemonDetail(player.pokemonId || 0);
   const { data: species } = usePokemonSpecies(player.pokemonId || 0);
   
@@ -628,8 +629,18 @@ function PlayerArenaCard({ player, roomStatus, compact = false }: { player: any,
 
   if (compact) {
     return (
-      <Card className="p-3 rounded-2xl border-border/50 bg-card shadow-lg">
+      <Card className={cn(
+        "p-3 rounded-2xl shadow-lg transition-all duration-300 relative",
+        isCurrentTurn 
+          ? "border-2 border-green-500 bg-green-500/10 ring-2 ring-green-500/30" 
+          : "border-border/50 bg-card"
+      )}>
         <div className="flex items-start gap-3">
+          {isCurrentTurn && (
+            <div className="absolute -top-2 -right-2 bg-green-500 text-white text-[8px] font-black px-2 py-0.5 rounded-full uppercase">
+              Asking
+            </div>
+          )}
           <div className="w-20 h-20 rounded-xl bg-muted/50 p-1 flex-shrink-0">
             <img 
               src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${player.pokemonId}.png`} 
@@ -639,7 +650,10 @@ function PlayerArenaCard({ player, roomStatus, compact = false }: { player: any,
           </div>
           <div className="flex-1 min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-black text-base tracking-tighter uppercase italic truncate">{player.name}</h3>
+              <h3 className={cn(
+                "font-black text-base tracking-tighter uppercase italic truncate",
+                isCurrentTurn && "text-green-600 dark:text-green-400"
+              )}>{player.name}</h3>
               <div className="flex items-center gap-1 shrink-0">
                 <Trophy className="w-3 h-3 text-yellow-500" />
                 <span className="text-xs font-black">{player.score || 0}</span>
@@ -688,7 +702,17 @@ function PlayerArenaCard({ player, roomStatus, compact = false }: { player: any,
   }
 
   return (
-    <Card className="p-5 rounded-[2rem] border-border/50 bg-card shadow-xl hover:shadow-2xl transition-all duration-300 group overflow-hidden relative">
+    <Card className={cn(
+      "p-5 rounded-[2rem] shadow-xl hover:shadow-2xl transition-all duration-300 group overflow-hidden relative",
+      isCurrentTurn 
+        ? "border-2 border-green-500 bg-green-500/10 ring-2 ring-green-500/30" 
+        : "border-border/50 bg-card"
+    )}>
+      {isCurrentTurn && (
+        <div className="absolute top-4 right-4 bg-green-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase z-20 animate-pulse">
+          Asking Question
+        </div>
+      )}
       <div className="flex items-start gap-4 relative z-10">
         <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-muted/50 p-2 flex-shrink-0 relative">
           <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${player.pokemonId}.png`} className="w-full h-full object-contain drop-shadow-lg scale-110 group-hover:scale-125 transition-transform duration-500" alt="" />
@@ -696,7 +720,10 @@ function PlayerArenaCard({ player, roomStatus, compact = false }: { player: any,
         <div className="flex-1 min-w-0">
           <div className="flex justify-between items-start mb-2 gap-2">
             <div className="min-w-0">
-              <h3 className="font-black text-xl sm:text-2xl tracking-tighter uppercase italic leading-none truncate">{player.name}</h3>
+              <h3 className={cn(
+                "font-black text-xl sm:text-2xl tracking-tighter uppercase italic leading-none truncate",
+                isCurrentTurn && "text-green-600 dark:text-green-400"
+              )}>{player.name}</h3>
               <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-1 capitalize">{pokemon?.name}</p>
             </div>
             <div className="flex items-center gap-1 bg-muted px-2 py-1 rounded-full shrink-0">
