@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { favorites, teams, teamMembers, gameRooms, gamePlayers, type Favorite, type InsertFavorite, type Team, type InsertTeam, type TeamMember, type InsertTeamMember, type TeamWithMembers, type GameRoom, type InsertGameRoom, type GamePlayer, type InsertGamePlayer, type GameRoomWithPlayers } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { favorites, teams, teamMembers, gameRooms, gamePlayers, gameMessages, type Favorite, type InsertFavorite, type Team, type InsertTeam, type TeamMember, type InsertTeamMember, type TeamWithMembers, type GameRoom, type InsertGameRoom, type GamePlayer, type InsertGamePlayer, type GameRoomWithPlayers, type GameMessage, type InsertGameMessage } from "@shared/schema";
+import { eq, and, lt } from "drizzle-orm";
 
 export interface IStorage {
   getFavorites(): Promise<Favorite[]>;
@@ -16,10 +16,16 @@ export interface IStorage {
   createRoom(room: InsertGameRoom): Promise<GameRoomWithPlayers>;
   getRoomByCode(code: string): Promise<GameRoomWithPlayers | undefined>;
   getRoomById(id: number): Promise<GameRoomWithPlayers | undefined>;
-  updateRoomStatus(id: number, status: string, targetPokemonId?: number): Promise<void>;
+  updateRoomStatus(id: number, status: string, targetPokemonId?: number, winnerId?: number): Promise<void>;
   addPlayer(player: InsertGamePlayer): Promise<GamePlayer>;
   updatePlayerPokemon(id: number, pokemonId: number): Promise<void>;
+  updatePlayerScore(id: number, score: number): Promise<void>;
   deleteRoom(id: number): Promise<void>;
+  cleanupOldRooms(): Promise<void>;
+
+  addMessage(message: InsertGameMessage): Promise<GameMessage>;
+  updateMessageAnswer(id: number, answer: string): Promise<void>;
+  getMessages(roomId: number): Promise<GameMessage[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -79,25 +85,27 @@ export class DatabaseStorage implements IStorage {
 
   async createRoom(insertRoom: InsertGameRoom): Promise<GameRoomWithPlayers> {
     const [room] = await db.insert(gameRooms).values(insertRoom).returning();
-    return { ...room, players: [] };
+    return { ...room, players: [], messages: [] };
   }
 
   async getRoomByCode(code: string): Promise<GameRoomWithPlayers | undefined> {
     const [room] = await db.select().from(gameRooms).where(eq(gameRooms.code, code));
     if (!room) return undefined;
     const players = await db.select().from(gamePlayers).where(eq(gamePlayers.roomId, room.id));
-    return { ...room, players };
+    const messages = await db.select().from(gameMessages).where(eq(gameMessages.roomId, room.id));
+    return { ...room, players, messages };
   }
 
   async getRoomById(id: number): Promise<GameRoomWithPlayers | undefined> {
     const [room] = await db.select().from(gameRooms).where(eq(gameRooms.id, id));
     if (!room) return undefined;
     const players = await db.select().from(gamePlayers).where(eq(gamePlayers.roomId, room.id));
-    return { ...room, players };
+    const messages = await db.select().from(gameMessages).where(eq(gameMessages.roomId, room.id));
+    return { ...room, players, messages };
   }
 
-  async updateRoomStatus(id: number, status: string, targetPokemonId?: number): Promise<void> {
-    await db.update(gameRooms).set({ status, targetPokemonId }).where(eq(gameRooms.id, id));
+  async updateRoomStatus(id: number, status: string, targetPokemonId?: number, winnerId?: number): Promise<void> {
+    await db.update(gameRooms).set({ status, targetPokemonId, winnerId }).where(eq(gameRooms.id, id));
   }
 
   async addPlayer(insertPlayer: InsertGamePlayer): Promise<GamePlayer> {
@@ -109,9 +117,35 @@ export class DatabaseStorage implements IStorage {
     await db.update(gamePlayers).set({ pokemonId }).where(eq(gamePlayers.id, id));
   }
 
+  async updatePlayerScore(id: number, score: number): Promise<void> {
+    await db.update(gamePlayers).set({ score }).where(eq(gamePlayers.id, id));
+  }
+
   async deleteRoom(id: number): Promise<void> {
+    await db.delete(gameMessages).where(eq(gameMessages.roomId, id));
     await db.delete(gamePlayers).where(eq(gamePlayers.roomId, id));
     await db.delete(gameRooms).where(eq(gameRooms.id, id));
+  }
+
+  async cleanupOldRooms(): Promise<void> {
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    const oldRooms = await db.select().from(gameRooms).where(lt(gameRooms.createdAt, oneHourAgo));
+    for (const room of oldRooms) {
+      await this.deleteRoom(room.id);
+    }
+  }
+
+  async addMessage(insertMessage: InsertGameMessage): Promise<GameMessage> {
+    const [message] = await db.insert(gameMessages).values(insertMessage).returning();
+    return message;
+  }
+
+  async updateMessageAnswer(id: number, answer: string): Promise<void> {
+    await db.update(gameMessages).set({ answer }).where(eq(gameMessages.id, id));
+  }
+
+  async getMessages(roomId: number): Promise<GameMessage[]> {
+    return await db.select().from(gameMessages).where(eq(gameMessages.roomId, roomId));
   }
 }
 

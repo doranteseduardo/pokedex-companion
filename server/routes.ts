@@ -113,5 +113,35 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
+  app.post("/api/game/rooms/:id/messages", async (req, res) => {
+    const message = await storage.addMessage({
+      roomId: Number(req.params.id),
+      playerId: req.body.playerId,
+      content: req.body.content,
+      type: req.body.type || "question",
+      answer: null
+    });
+    res.json(message);
+  });
+
+  app.patch("/api/game/messages/:id", async (req, res) => {
+    await storage.updateMessageAnswer(Number(req.params.id), req.body.answer);
+    res.json({ success: true });
+  });
+
+  app.post("/api/game/rooms/:id/win", async (req, res) => {
+    const roomId = Number(req.params.id);
+    const winnerId = req.body.winnerId;
+    const winner = (await storage.getRoomById(roomId))?.players.find(p => p.id === winnerId);
+    if (winner) {
+      await storage.updatePlayerScore(winnerId, winner.score + 10);
+      await storage.updateRoomStatus(roomId, "finished", undefined, winnerId);
+    }
+    res.json({ success: true });
+  });
+
+  // Ephemeral cleanup every minute
+  setInterval(() => storage.cleanupOldRooms(), 60000);
+
   return httpServer;
 }
