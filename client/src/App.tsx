@@ -24,6 +24,7 @@ import Friends from "@/pages/Friends";
 import Activity from "@/pages/Activity";
 import SharedTeam from "@/pages/SharedTeam";
 import PokeWordle from "@/pages/PokeWordle";
+import Tournament from "@/pages/Tournament";
 import { Navigation } from "@/components/Navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -93,6 +94,9 @@ function Router() {
           <Route path="/shared/:code" component={SharedTeam} />
           <Route path="/minigames/wordle">
             {!user ? <Redirect to="/auth" /> : <PokeWordle />}
+          </Route>
+          <Route path="/tournament">
+            {!user ? <Redirect to="/auth" /> : <Tournament />}
           </Route>
           
           <Route component={NotFound} />

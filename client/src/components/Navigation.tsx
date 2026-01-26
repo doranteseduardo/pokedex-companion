@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User, Scale, Zap, Swords, Dna, Trophy, Menu, X, Award, UserPlus, Activity, Sparkles, Timer } from "lucide-react";
+import { Gamepad2, Heart, Users, HelpCircle, Brain, LayoutGrid, Joystick, LogIn, LogOut, User, Scale, Zap, Swords, Dna, Trophy, Menu, X, Award, UserPlus, Activity, Sparkles, Timer, Flame } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,6 +29,7 @@ export function Navigation() {
     { href: "/", label: "Pokedex", icon: LayoutGrid },
     { href: "/compare", label: "Compare", icon: Scale },
     { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
+    { href: "/tournament", label: "Tournament", icon: Flame },
     { href: "/favorites", label: "Favorites", icon: Heart },
     { href: "/teams", label: "Teams", icon: Users },
     { href: "/achievements", label: "Badges", icon: Award },
