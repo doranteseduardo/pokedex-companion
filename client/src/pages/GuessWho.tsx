@@ -229,12 +229,6 @@ export default function GuessWho() {
             <span className="text-[10px] sm:text-xs font-black text-muted-foreground uppercase tracking-widest block">Players</span>
             <span className="text-base sm:text-xl font-bold">{room.players.length}/4</span>
           </div>
-          {myPlayerId && (
-            <div className="bg-muted/50 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border border-border/50">
-              <span className="text-[10px] sm:text-xs font-black text-muted-foreground uppercase tracking-widest block">Your ID</span>
-              <span className="text-base sm:text-xl font-bold font-mono">#{myPlayerId}</span>
-            </div>
-          )}
           {room.status === "active" && currentTurnPlayer && (
             <div className={cn(
               "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border",
