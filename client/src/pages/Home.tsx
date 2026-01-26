@@ -2,11 +2,13 @@ import { useState, useMemo } from "react";
 import { usePokemonList, usePokemonTypes, REGIONS, type RegionName, usePokemonDetail } from "@/hooks/use-pokemon";
 import { PokemonCard } from "@/components/PokemonCard";
 import { SearchBar } from "@/components/SearchBar";
-import { Loader2, Filter, SlidersHorizontal, X } from "lucide-react";
+import { Loader2, Filter, SlidersHorizontal, X, Sparkles } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { motion } from "framer-motion";
+import { useLocation } from "wouter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +18,69 @@ import {
   DropdownMenuLabel,
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
+
+function PokemonOfTheDay() {
+  const [, setLocation] = useLocation();
+  const today = new Date().toISOString().split('T')[0];
+  const seed = today.split('-').reduce((acc, val) => acc + parseInt(val), 0);
+  const pokemonId = (seed % 151) + 1;
+  
+  const { data: pokemon, isLoading } = usePokemonDetail(pokemonId);
+
+  if (isLoading || !pokemon) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="container mx-auto px-4 mt-8"
+    >
+      <div 
+        onClick={() => setLocation(`/pokemon/${pokemon.id}`)}
+        className="group relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/20 p-8 cursor-pointer hover:border-primary/40 transition-all duration-500"
+      >
+        <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+          <Sparkles className="w-32 h-32 text-primary" />
+        </div>
+        
+        <div className="relative flex flex-col md:flex-row items-center gap-8">
+          <div className="relative w-48 h-48 flex-shrink-0">
+            <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+            <img 
+              src={pokemon.sprites.other?.["official-artwork"].front_default} 
+              alt={pokemon.name}
+              className="w-full h-full object-contain relative z-10 drop-shadow-2xl group-hover:scale-110 transition-transform duration-500"
+            />
+          </div>
+          
+          <div className="flex-1 text-center md:text-left space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/20 text-primary text-xs font-black uppercase tracking-widest border border-primary/20">
+              <Sparkles className="w-3 h-3" />
+              Pokémon of the Day
+            </div>
+            
+            <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase italic text-foreground group-hover:text-primary transition-colors">
+              {pokemon.name}
+            </h2>
+            
+            <p className="text-muted-foreground text-lg leading-relaxed max-w-2xl italic">
+              {pokemon.flavor_text_entries?.find(e => e.language.name === 'en')?.flavor_text.replace(/\f/g, ' ') || 
+               `A mysterious Pokémon discovered in the Kanto region.`}
+            </p>
+            
+            <div className="flex flex-wrap justify-center md:justify-start gap-3">
+              {pokemon.types.map(t => (
+                <div key={t.type.name} className="px-4 py-1.5 rounded-xl bg-white/50 backdrop-blur-sm border border-white/20 text-xs font-bold uppercase">
+                  {t.type.name}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
 
 export default function Home() {
   const [region, setRegion] = useState<RegionName>("Kanto");
@@ -91,6 +156,8 @@ export default function Home() {
           </DropdownMenu>
         </div>
       </section>
+
+      <PokemonOfTheDay />
 
       {/* Region Filter */}
       <section className="container mx-auto px-4">
