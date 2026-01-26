@@ -143,7 +143,7 @@ export function Navigation() {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Link href="/api/login">
+              <Link href="/auth">
                 <Button className="rounded-full px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-lg shadow-primary/20">
                   <LogIn className="w-4 h-4 mr-2" />
                   Sign In

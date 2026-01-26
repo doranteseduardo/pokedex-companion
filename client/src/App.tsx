@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -29,24 +29,40 @@ function Router() {
     );
   }
 
-  if (!user) {
-    return <AuthPage />;
-  }
-
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Navigation />
       <main className="flex-1">
         <Switch>
           <Route path="/" component={Home} />
-          <Route path="/favorites" component={Favorites} />
-          <Route path="/teams" component={Teams} />
-          <Route path="/teams/:id" component={TeamDetail} />
           <Route path="/pokemon/:id" component={PokemonDetail} />
-          <Route path="/minigames/whos-that-pokemon" component={WhosThatPokemon} />
-          <Route path="/minigames/memory" component={PokeMemory} />
-          <Route path="/minigames/guess-who" component={GuessWho} />
-          <Route path="/profile" component={Profile} />
+          <Route path="/auth">
+            {user ? <Redirect to="/" /> : <AuthPage />}
+          </Route>
+          
+          {/* Protected Routes */}
+          <Route path="/favorites">
+            {!user ? <Redirect to="/auth" /> : <Favorites />}
+          </Route>
+          <Route path="/teams">
+            {!user ? <Redirect to="/auth" /> : <Teams />}
+          </Route>
+          <Route path="/teams/:id">
+            {!user ? <Redirect to="/auth" /> : <TeamDetail />}
+          </Route>
+          <Route path="/minigames/whos-that-pokemon">
+            {!user ? <Redirect to="/auth" /> : <WhosThatPokemon />}
+          </Route>
+          <Route path="/minigames/memory">
+            {!user ? <Redirect to="/auth" /> : <PokeMemory />}
+          </Route>
+          <Route path="/minigames/guess-who">
+            {!user ? <Redirect to="/auth" /> : <GuessWho />}
+          </Route>
+          <Route path="/profile">
+            {!user ? <Redirect to="/auth" /> : <Profile />}
+          </Route>
+          
           <Route component={NotFound} />
         </Switch>
       </main>
