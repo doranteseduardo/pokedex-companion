@@ -64,7 +64,7 @@ function PokemonOfTheDay() {
             </h2>
             
             <p className="text-muted-foreground text-lg leading-relaxed max-w-2xl italic">
-              {pokemon.flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text.replace(/\f/g, ' ') || 
+              {(pokemon as any).flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text.replace(/\f/g, ' ') || 
                `A mysterious Pokémon discovered in the Kanto region.`}
             </p>
             
