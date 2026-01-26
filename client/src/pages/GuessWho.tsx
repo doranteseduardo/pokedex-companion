@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Loader2, Users, HelpCircle, Ruler, Weight, Shield, Swords, Send, Trophy, Info, Gamepad2, MessageCircle, Sparkles, MapPin, Dna, Star, Zap } from "lucide-react";
+import { Loader2, Users, HelpCircle, Ruler, Weight, Shield, Swords, Send, Trophy, Info, Gamepad2, MessageCircle, Sparkles, MapPin, Dna, Star, Zap, LogOut, Home, RotateCcw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -98,6 +98,15 @@ export default function GuessWho() {
 
   const handleStartGame = async () => {
     await fetch(`/api/game/rooms/${room.id}/start`, { method: "POST" });
+  };
+
+  const handleLeaveRoom = async () => {
+    await fetch(`/api/game/rooms/${room.id}/leave`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ playerId: myPlayerId })
+    });
+    setRoomCode("");
   };
 
   const handleSendQuestion = async () => {
@@ -231,6 +240,17 @@ export default function GuessWho() {
           {me?.isHost === 1 && room.status === "waiting" && room.players.length >= 2 && (
             <Button onClick={handleStartGame} className="rounded-xl sm:rounded-2xl px-4 sm:px-8 h-10 sm:h-14 text-sm sm:text-lg font-black italic uppercase shadow-xl shadow-primary/20 ml-auto sm:ml-0">
               Start
+            </Button>
+          )}
+          {room.status !== "finished" && (
+            <Button 
+              onClick={handleLeaveRoom}
+              variant="ghost"
+              size="icon"
+              className="rounded-xl text-muted-foreground hover:text-destructive ml-auto sm:ml-0"
+              data-testid="button-leave-room"
+            >
+              <LogOut className="w-5 h-5" />
             </Button>
           )}
         </div>
@@ -373,6 +393,18 @@ export default function GuessWho() {
               {room.messages?.map((m: any) => {
                 const p = room.players.find((pl: any) => pl.id === m.playerId);
                 const isMe = m.playerId === myPlayerId;
+                
+                // System messages (player left, etc)
+                if (m.type === "system") {
+                  return (
+                    <div key={m.id} className="text-center py-2">
+                      <Badge variant="outline" className="text-[10px] px-3 py-1 bg-yellow-500/10 border-yellow-500/30 text-yellow-600 dark:text-yellow-400">
+                        {m.content}
+                      </Badge>
+                    </div>
+                  );
+                }
+                
                 return (
                   <div key={m.id} className={cn("space-y-1", isMe ? "text-right" : "text-left")}>
                     <span className="text-[10px] font-black uppercase text-muted-foreground">{p?.name} asks:</span>
@@ -555,6 +587,18 @@ function MobileChatView({ room, myPlayerId, question, setQuestion, handleSendQue
           {room.messages?.map((m: any) => {
             const p = room.players.find((pl: any) => pl.id === m.playerId);
             const isMe = m.playerId === myPlayerId;
+            
+            // System messages (player left, etc)
+            if (m.type === "system") {
+              return (
+                <div key={m.id} className="text-center py-2">
+                  <Badge variant="outline" className="text-[10px] px-3 py-1 bg-yellow-500/10 border-yellow-500/30 text-yellow-600 dark:text-yellow-400">
+                    {m.content}
+                  </Badge>
+                </div>
+              );
+            }
+            
             return (
               <div key={m.id} className={cn("space-y-1", isMe ? "text-right" : "text-left")}>
                 <span className="text-[10px] font-black uppercase text-muted-foreground">{p?.name}:</span>

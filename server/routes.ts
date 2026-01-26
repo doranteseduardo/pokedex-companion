@@ -118,9 +118,52 @@ export async function registerRoutes(
       await storage.updatePlayerPokemon(player.id, randomId);
     }
     
-    // Set first player as current turn
-    const firstPlayer = room.players[0];
+    // Set first player (by sorted ID) as current turn for consistent order
+    const sortedPlayers = [...room.players].sort((a, b) => a.id - b.id);
+    const firstPlayer = sortedPlayers[0];
     await storage.updateRoomStatus(room.id, "active", undefined, undefined, firstPlayer?.id);
+    res.json({ success: true });
+  });
+
+  // Leave room endpoint
+  app.post("/api/game/rooms/:id/leave", async (req, res) => {
+    const room = await storage.getRoomById(Number(req.params.id));
+    if (!room) return res.status(404).send();
+    
+    const playerId = req.body.playerId;
+    const player = room.players.find(p => p.id === playerId);
+    if (!player) return res.status(404).send();
+    
+    // Add a system message that player left
+    await storage.addMessage({
+      roomId: room.id,
+      playerId: playerId,
+      content: `${player.name} has left the game`,
+      type: "system",
+      answer: null
+    });
+    
+    // If game is active and it was their turn, advance to next player
+    if (room.status === "active" && room.currentTurnPlayerId === playerId) {
+      const activePlayers = room.players
+        .filter(p => p.eliminated !== 1 && p.id !== playerId)
+        .sort((a, b) => a.id - b.id);
+      if (activePlayers.length > 0) {
+        await storage.setRoomCurrentTurn(room.id, activePlayers[0].id);
+      }
+    }
+    
+    // Mark player as eliminated/left
+    await storage.eliminatePlayer(playerId);
+    
+    // Check if only one player remains - they win
+    const remainingPlayers = room.players.filter(p => p.eliminated !== 1 && p.id !== playerId);
+    if (remainingPlayers.length === 1 && room.status === "active") {
+      const winner = remainingPlayers[0];
+      await storage.updatePlayerScore(winner.id, winner.score + 5);
+      await storage.updateRoomStatus(room.id, "finished", undefined, winner.id);
+    }
+    
     res.json({ success: true });
   });
 
@@ -152,11 +195,15 @@ export async function registerRoutes(
     // Advance turn after answering a question
     const room = await storage.getRoomById(message.roomId);
     if (room && room.status === "active") {
-      // Find active players (not eliminated)
-      const activePlayers = room.players.filter(p => p.eliminated !== 1);
+      // Find active players (not eliminated) sorted by ID for consistent order
+      const activePlayers = room.players
+        .filter(p => p.eliminated !== 1)
+        .sort((a, b) => a.id - b.id);
       if (activePlayers.length > 1) {
         const currentIndex = activePlayers.findIndex(p => p.id === room.currentTurnPlayerId);
-        const nextIndex = (currentIndex + 1) % activePlayers.length;
+        // If current player not found, start from first player
+        const validIndex = currentIndex >= 0 ? currentIndex : 0;
+        const nextIndex = (validIndex + 1) % activePlayers.length;
         await storage.setRoomCurrentTurn(room.id, activePlayers[nextIndex].id);
       }
     }
