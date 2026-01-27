@@ -1,34 +1,12 @@
-version: '3.8'
+version: "3.8"
 
 services:
   app:
     build: .
     ports:
-      - "5000:5000"
+      - "80:80"
     environment:
       - NODE_ENV=production
-      - DATABASE_URL=postgresql://pokedex:pokedex@db:5432/pokedex
+      - DATABASE_URL=${DATABASE_URL}
       - SESSION_SECRET=${SESSION_SECRET:-change-this-to-a-secure-random-string}
-    depends_on:
-      db:
-        condition: service_healthy
     restart: unless-stopped
-
-  db:
-    image: postgres:16-alpine
-    environment:
-      - POSTGRES_USER=pokedex
-      - POSTGRES_PASSWORD=pokedex
-      - POSTGRES_DB=pokedex
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./database-schema.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pokedex"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
-volumes:
-  postgres_data:
