@@ -22,4 +22,4 @@ COPY --from=builder /app/dist ./dist
 
 EXPOSE 80
 
-CMD ["npm", "start"]
+CMD ["sh", "-c", "npm run db:push && npm start"]
