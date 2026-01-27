@@ -19,6 +19,8 @@ COPY package*.json ./
 RUN npm ci --only=production
 
 COPY --from=builder /app/dist ./dist
+COPY drizzle.config.ts ./
+COPY shared ./shared
 
 EXPOSE 80
 
