@@ -5,8 +5,8 @@ services:
     build: .
     ports:
       - "80:80"
+    env_file:
+      - .env
     environment:
       - NODE_ENV=production
-      - DATABASE_URL=${DATABASE_URL}
-      - SESSION_SECRET=${SESSION_SECRET:-change-this-to-a-secure-random-string}
     restart: unless-stopped
